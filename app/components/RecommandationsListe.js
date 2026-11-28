@@ -3,7 +3,9 @@
 // Liste filtrable des recommandations officielles (page /recommandations, 28 nov. 2026).
 // Filtres sans rechargement : public (déduit du champ « population ») et domaine
 // (déduit du thème et du type). Les thèmes suivent un ordre fixe ; un thème nouveau
-// s'affiche à la fin, sans rien casser.
+// s'affiche à la fin, sans rien casser. Chaque thème peut avoir une introduction, et chaque
+// carte des liens vers les fiches de la veille, sur la même ligne que le document officiel.
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 
 const ORDRE_THEMES = [
@@ -95,7 +97,7 @@ function Pastilles({ options, valeur, onChange, libelle }) {
   );
 }
 
-export default function RecommandationsListe({ recommandations }) {
+export default function RecommandationsListe({ recommandations, intros = {}, liens = {} }) {
   const [publicChoisi, setPublicChoisi] = useState('tous');
   const [domaine, setDomaine] = useState('tous');
 
@@ -132,6 +134,7 @@ export default function RecommandationsListe({ recommandations }) {
       {groupes.map(([theme, lignes]) => (
         <section key={theme} id={ancreTheme(theme)} style={{ marginTop: '28px', scrollMarginTop: '80px' }}>
           <h2 style={{ fontSize: '20px', color: '#27500A', borderBottom: '1px solid #eee', paddingBottom: '6px' }}>{theme}</h2>
+          {intros[theme] && <p style={{ fontSize: '15px', color: '#444', margin: '8px 0 4px' }}>{intros[theme]}</p>}
           <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
             {lignes.map((r) => (
               <li key={r.id} style={{ border: '1px solid #e6ece0', borderRadius: '8px', padding: '14px 16px', margin: '12px 0' }}>
@@ -145,16 +148,34 @@ export default function RecommandationsListe({ recommandations }) {
                   </span>
                 </span>
                 {r.resume && <span style={{ display: 'block', fontSize: '14px', color: '#333' }}>{r.resume}</span>}
-                {r.lien && (
-                  <a
-                    href={r.lien}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{ display: 'inline-block', fontSize: '13px', marginTop: '6px', color: '#27500A' }}
-                    title={r.titre_document || undefined}
-                  >
-                    Document officiel →
-                  </a>
+                {(r.lien || liens[r.id]) && (
+                  <span style={{ display: 'block', fontSize: '13px', marginTop: '6px', color: '#6B6E63' }}>
+                    {r.lien && (
+                      <a
+                        href={r.lien}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: '#27500A' }}
+                        title={r.titre_document || undefined}
+                      >
+                        Document officiel →
+                      </a>
+                    )}
+                    {r.lien && liens[r.id] && ' · '}
+                    {liens[r.id] && (
+                      <>
+                        Études de la veille :{' '}
+                        {liens[r.id].map((f, i) => (
+                          <span key={f.href}>
+                            {i > 0 && ', '}
+                            <Link href={f.href} style={{ color: '#27500A' }}>
+                              {f.nom}
+                            </Link>
+                          </span>
+                        ))}
+                      </>
+                    )}
+                  </span>
                 )}
               </li>
             ))}
