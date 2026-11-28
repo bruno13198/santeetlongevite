@@ -15,6 +15,8 @@ const supabase = createClient(
 // (vue Supabase nb_etudes_par_sujet).
 // 23 nov. 2026 : seuil ramené à 1 étude : seules les pages vides sont exclues du plan du site.
 // 26 nov. 2026 : ajout de « L'étude de la semaine » (liste et numéros, datés de leur parution).
+// 28 nov. 2026 : ajout de la page /recommandations, seulement si au moins une recommandation est publiée
+// (datée de la dernière vérification des sources).
 const SEUIL_ETUDES = 1;
 
 export default async function sitemap() {
@@ -31,6 +33,7 @@ export default async function sitemap() {
     { data: nombres, error: erreurNombres },
     { data: nombresProblemes, error: erreurNombresProblemes },
     { data: etudesSemaine },
+    { data: recommandations },
   ] = await Promise.all([
     supabase.from('aliments').select('id, slug').eq('actif', true).range(0, 3999),
     supabase.from('habitudes_alimentaires').select('id, slug').eq('actif', true).range(0, 999),
@@ -43,6 +46,7 @@ export default async function sitemap() {
     // 12 nov. 2026 : même seuil pour les pages de problèmes de santé.
     supabase.from('nb_etudes_par_probleme').select('probleme_id, nb'),
     supabase.from('etudes_semaine').select('slug, date_parution').eq('publie', true).range(0, 999),
+    supabase.from('recommandations').select('date_verification').eq('publie', true).range(0, 1999),
   ]);
 
   const dateParSujet = new Map((dates || []).map((d) => [`${d.type}:${d.sujet_id}`, d.derniere]));
@@ -70,6 +74,12 @@ export default async function sitemap() {
   const numeros = etudesSemaine || [];
   const dernierNumero = numeros.reduce((max, n) => (n.date_parution > max ? n.date_parution : max), '');
 
+  // Recommandations : la page n'entre dans le plan du site qu'une fois au moins une recommandation publiée.
+  const derniereVerification = (recommandations || []).reduce(
+    (max, r) => (r.date_verification > max ? r.date_verification : max),
+    ''
+  );
+
   return [
     { url: baseUrl },
     { url: `${baseUrl}/a-propos` },
@@ -79,6 +89,7 @@ export default async function sitemap() {
     { url: `${baseUrl}/niveaux-de-preuve` },
     { url: `${baseUrl}/etude-de-la-semaine`, ...(dernierNumero ? { lastModified: new Date(dernierNumero) } : {}) },
     ...numeros.map((n) => ({ url: `${baseUrl}/etude-de-la-semaine/${n.slug}`, lastModified: new Date(n.date_parution) })),
+    ...(derniereVerification ? [{ url: `${baseUrl}/recommandations`, lastModified: new Date(derniereVerification) }] : []),
     ...(articles || []).map((article) => ({ url: `${baseUrl}/articles/${article.slug}` })),
     ...versUrls(problemes, 'probleme', 'sante'),
     ...versUrls(aliments, 'aliment', 'aliments'),
