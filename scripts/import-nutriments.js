@@ -647,6 +647,9 @@ Règles importantes :
 - Ne jamais transformer une corrélation en causalité si l'étude ne le permet pas (en particulier pour les études observationnelles)
 - Préciser s'il s'agit d'un apport par l'alimentation, d'un complément ou d'un extrait, et la dose quand elle est indiquée
 - Rester factuel, ne pas exagérer les conclusions
+- Reprendre les chiffres exactement tels qu’ils figurent dans le résumé original (effectifs, durées, doses, pourcentages, risques relatifs…), sans arrondir ni approximer (jamais « environ », « près de », « un tiers ») ; ne jamais inventer un chiffre absent du résumé.
+- Dans le résumé simplifié, exprimer ces chiffres exacts en mots simples (par exemple « 18 % de risque en moins » pour un risque relatif de 0,82), sans intervalle de confiance ni valeur p.
+- Dans le résumé reformulé, donner les chiffres complets (risque relatif ou différence, intervalle de confiance, valeur p) quand ils figurent dans le résumé original.
 - Varier le style et la structure des phrases
 - Rédiger uniquement en français`;
 }
