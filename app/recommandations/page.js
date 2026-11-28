@@ -3,6 +3,8 @@
 // Catalogue tenu à la main dans la table Supabase « recommandations » ; seules les lignes
 // publiées (publie = true) sont affichées. Les filtres (public, domaine) sont dans RecommandationsListe.
 // Chaque thème a une ancre (#viandes-et-charcuterie…) pour de futurs liens depuis les fiches.
+// Chaque thème peut avoir un texte d’introduction (table recommandations_themes), et chaque carte
+// des liens « Études de la veille » vers ses fiches (table recommandations_sujets, fiches actives seulement).
 import { createClient } from '@supabase/supabase-js';
 import Breadcrumbs from '../components/Breadcrumbs';
 import RecommandationsListe from '../components/RecommandationsListe';
@@ -15,6 +17,42 @@ const supabase = createClient(
 );
 
 const ADRESSE = 'https://sciencetruths.com/recommandations';
+const FICHES = {
+  aliment: { table: 'aliments', prefixe: '/aliments' },
+  nutriment: { table: 'nutriments', prefixe: '/nutriments' },
+  habitude: { table: 'habitudes_alimentaires', prefixe: '/habitudes' },
+};
+
+async function lireIntros() {
+  const { data } = await supabase.from('recommandations_themes').select('theme, intro');
+  return Object.fromEntries((data || []).map((t) => [t.theme, t.intro]));
+}
+
+// Renvoie { idRecommandation: [{ nom, href }] }, en ne gardant que les fiches actives.
+async function lireLiens() {
+  const { data: liens } = await supabase
+    .from('recommandations_sujets')
+    .select('recommandation_id, sujet_type, sujet_slug')
+    .range(0, 4999);
+  if (!liens || liens.length === 0) return {};
+  const noms = {};
+  await Promise.all(
+    Object.entries(FICHES).map(async ([type, { table }]) => {
+      const slugs = [...new Set(liens.filter((l) => l.sujet_type === type).map((l) => l.sujet_slug))];
+      if (slugs.length === 0) return;
+      const { data } = await supabase.from(table).select('slug, nom').eq('actif', true).in('slug', slugs);
+      for (const f of data || []) noms[`${type}:${f.slug}`] = f.nom;
+    })
+  );
+  const parReco = {};
+  for (const l of liens) {
+    const nom = noms[`${l.sujet_type}:${l.sujet_slug}`];
+    if (!nom) continue;
+    if (!parReco[l.recommandation_id]) parReco[l.recommandation_id] = [];
+    parReco[l.recommandation_id].push({ nom, href: `${FICHES[l.sujet_type].prefixe}/${l.sujet_slug}` });
+  }
+  return parReco;
+}
 
 async function lireRecommandations() {
   const { data } = await supabase
@@ -49,7 +87,7 @@ export async function generateMetadata() {
 }
 
 export default async function Recommandations() {
-  const recommandations = await lireRecommandations();
+  const [recommandations, intros, liens] = await Promise.all([lireRecommandations(), lireIntros(), lireLiens()]);
   const derniereVerification = recommandations.reduce(
     (max, r) => (r.date_verification > max ? r.date_verification : max),
     ''
@@ -77,7 +115,7 @@ export default async function Recommandations() {
       {recommandations.length === 0 ? (
         <p style={{ color: '#6B6E63', marginTop: '24px' }}>Les recommandations seront publiées très prochainement.</p>
       ) : (
-        <RecommandationsListe recommandations={recommandations} />
+        <RecommandationsListe recommandations={recommandations} intros={intros} liens={liens} />
       )}
 
       <p style={{ fontSize: '13px', color: '#6B6E63', borderTop: '1px solid #eee', paddingTop: '16px', marginTop: '32px' }}>
