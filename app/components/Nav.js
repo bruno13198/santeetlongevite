@@ -23,6 +23,8 @@ export default function Nav() {
             <li><Link href="/veille-scientifique" className={styles.link}>Veille scientifique</Link></li>
             {/* 21 oct. 2026 : entrée par problème de santé */}
             <li><Link href="/sante" className={styles.link}>Problèmes de santé</Link></li>
+            {/* 28 nov. 2026 : repères officiels des autorités de santé */}
+            <li><Link href="/recommandations" className={styles.link}>Recommandations</Link></li>
           </ul>
         </div>
         <ul className={styles.right}>
