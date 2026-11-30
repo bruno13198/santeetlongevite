@@ -1,1 +1,91 @@
+name: Terminer la veille (nutriments, classements, alertes)
 
+# 30 nov. 2026 : lancement manuel pour finir un run du lundi interrompu après les aliments
+# et les habitudes. Reprend exactement les étapes d'import-etudes.yml à partir des nutriments
+# (nutriments, classements, sens de l'effet, références, cache, alertes).
+
+on:
+  workflow_dispatch:
+    inputs:
+      jours_veille:
+        description: 'Fenêtre de recherche en jours (10 par défaut)'
+        required: false
+        default: '10'
+
+concurrency:
+  group: import-etudes
+  cancel-in-progress: false
+
+jobs:
+  terminer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Installer les dépendances
+        run: npm install @supabase/supabase-js
+      - name: Lancer le script d'import des nutriments, compléments et plantes
+        # Ajouté le 14 oct. 2026. Si cette étape échoue, les alertes partent quand même.
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          JOURS_VEILLE: ${{ github.event.inputs.jours_veille || '10' }}
+          ESTIMATION_SEULE: 'false'
+        run: node scripts/import-nutriments.js
+      - name: Classer les nouvelles études par problème de santé
+        # Ajouté le 21 oct. 2026 : ne traite que les études pas encore classées.
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          LIMITE: '3000'
+          AFFICHER_DETAIL: 'false'
+        run: node scripts/classer-problemes.js
+      - name: Évaluer le sens de l'effet des nouvelles études
+        # Ajouté le 13 nov. 2026 : ne traite que les liaisons étude–problème pas encore évaluées.
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          LIMITE: '5000'
+          AFFICHER_DETAIL: 'false'
+        run: node scripts/evaluer-sens.js
+      - name: Évaluer le sens de l'effet fiche par fiche
+        # Ajouté le 13 nov. 2026 : études à plusieurs fiches et études des régimes, pas encore évaluées.
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          LIMITE: '5000'
+          AFFICHER_DETAIL: 'false'
+        run: node scripts/evaluer-sens-fiches.js
+      - name: Compléter les références des nouvelles études (revue, volume, pages, DOI)
+        # Ajouté le 28 oct. 2026 : gratuit (Europe PMC, sans Claude), ne traite que les études sans revue ni DOI.
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          ECRIRE: 'true'
+        run: node scripts/rattraper-metadonnees.js
+      - name: Rafraîchir les fiches en cache
+        # Ajouté le 17 nov. 2026 : vide le cache des fiches juste avant les alertes, pour que les
+        # abonnés qui cliquent trouvent les nouvelles études. Les alertes partent même en cas d'échec.
+        continue-on-error: true
+        env:
+          CLE_RAFRAICHISSEMENT: ${{ secrets.CLE_RAFRAICHISSEMENT }}
+        run: curl -fsS "https://sciencetruths.com/api/rafraichir?cle=${CLE_RAFRAICHISSEMENT}"
+      - name: Envoyer les alertes email
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+        run: node scripts/envoyer-alertes.js
