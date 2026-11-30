@@ -86,11 +86,18 @@ function arrondirVersLeBas(nombre, pas) {
   return Math.floor((nombre || 0) / pas) * pas;
 }
 
+// 30 nov. 2026 : en cas d'échec de la requête (base chargée pendant le run du lundi), on réessaie
+// jusqu'à 3 fois ; si elle échoue encore, on lève une erreur au lieu d'afficher 0 : Next.js garde
+// alors la dernière version correcte de la page jusqu'au calcul suivant.
 async function compter(table, filtreActif = true) {
-  let requete = supabase.from(table).select('id', { count: 'exact', head: true });
-  if (filtreActif) requete = requete.eq('actif', true);
-  const { count } = await requete;
-  return count || 0;
+  for (let essai = 1; essai <= 3; essai++) {
+    let requete = supabase.from(table).select('id', { count: 'exact', head: true });
+    if (filtreActif) requete = requete.eq('actif', true);
+    const { count, error } = await requete;
+    if (!error && typeof count === 'number' && count > 0) return count;
+    if (essai < 3) await new Promise((r) => setTimeout(r, 1000 * essai));
+  }
+  throw new Error(`Comptage impossible pour la table ${table}`);
 }
 
 export default async function Home() {
