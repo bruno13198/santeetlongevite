@@ -989,7 +989,7 @@ async function main() {
         aAnalyser.map((c) => ({
           cle: `ana-${c.cle}`,
           modele: MODELE_ANALYSE,
-          maxTokens: 1500,
+          maxTokens: 3000, // 30 nov. 2026 : 1500 coupait les réponses avec chiffres complets (IC, p)
           prompt: promptAnalyse(c.etude.title, c.etude.abstractText, c.habitude.nom),
         })),
         interpreterAnalyse,
