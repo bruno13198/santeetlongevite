@@ -147,7 +147,7 @@ async function executerLotClaude(requetes, libelle) {
       const r = objet.result || {};
       if (r.type === 'succeeded') {
         const contenu = (r.message?.content || []).map((b) => b.text || '').join('');
-        resultats.set(objet.custom_id, { ok: true, texte: contenu, usage: r.message?.usage || {} });
+        resultats.set(objet.custom_id, { ok: true, texte: contenu, usage: r.message?.usage || {}, arret: r.message?.stop_reason || '' });
       } else {
         resultats.set(objet.custom_id, { ok: false, erreur: r.error?.error?.message || r.type || 'inconnu' });
       }
@@ -396,6 +396,13 @@ async function main() {
   let nbEvalues = 0;
   let nbEchecs = 0;
   let nbEcartes = 0;
+  // 2 déc. 2026 : échecs détaillés par type, avec 3 exemples de chaque, pour en trouver la cause.
+  const echecs = { refus: [], illisible: [], sansSens: [], ficheAbsente: [], problemeAbsent: [] };
+  const noterEchec = (type, texte) => {
+    echecs[type].push(texte);
+    nbEchecs++;
+  };
+  const extrait = (t) => String(t || '').replace(/\s+/g, ' ').slice(0, 300);
   const compteParSens = new Map();
   const lignes = [];
 
@@ -403,9 +410,7 @@ async function main() {
     const e = etudes[i];
     const r = resultats.get(`sf-${i}`);
     if (!r || !r.ok) {
-      // Affiche le motif des trois premiers refus, pour comprendre la cause.
-      if (nbEchecs < 3) console.log(`  Requête refusée : ${r ? r.erreur : 'résultat absent'}`);
-      nbEchecs++;
+      noterEchec('refus', `étude ${e.etude.id} : ${r ? r.erreur : 'résultat absent'}`);
       continue;
     }
     jetonsEntree += r.usage.input_tokens || 0;
@@ -415,7 +420,7 @@ async function main() {
     try {
       objet = extraireJSON(r.texte);
     } catch (err) {
-      nbEchecs++;
+      noterEchec('illisible', `étude ${e.etude.id} (arrêt : ${r.arret || '?'}, ${r.usage.output_tokens || '?'} jetons) : ${extrait(r.texte)}`);
       continue;
     }
     // Étude « commune » : une seule liste de verdicts, appliquée à toutes les fiches.
@@ -424,7 +429,7 @@ async function main() {
     if (objet.sens === undefined && objet.fiches !== undefined) objet.sens = objet.fiches;
     const commune = Array.isArray(objet.sens);
     if (!objet.sens || typeof objet.sens !== 'object') {
-      nbEchecs++;
+      noterEchec('sansSens', `étude ${e.etude.id} (${e.fiches.length} fiche(s)) : ${extrait(r.texte)}`);
       continue;
     }
 
@@ -461,14 +466,14 @@ async function main() {
     e.fiches.forEach((f, iFiche) => {
       const verdicts = verdictsParFiche[iFiche];
       if (!verdicts) {
-        nbEchecs++;
+        noterEchec('ficheAbsente', `étude ${e.etude.id}, fiche ${LETTRES[iFiche]} « ${f.nom} » (${e.fiches.length} fiche(s)) : ${extrait(r.texte)}`);
         return;
       }
       const morceaux = [];
       e.problemes.forEach((p, iP) => {
         const sens = verdicts[iP];
         if (!sens) {
-          nbEchecs++;
+          noterEchec('problemeAbsent', `étude ${e.etude.id}, fiche « ${f.nom} », problème ${iP + 1}/${e.problemes.length} « ${p.nom} » : valeur reçue ${JSON.stringify((lireSensFiche(objet, e.fiches, iFiche) || [])[iP])} — ${extrait(r.texte)}`);
           return;
         }
         if (ecartes.has(`${iFiche}:${iP}`)) {
@@ -501,6 +506,18 @@ async function main() {
   for (const s of SENS_AUTORISES) console.log(`  ${s} : ${compteParSens.get(s) || 0}`);
   console.log('\n##### Bilan #####');
   console.log(`Trios fiche–étude–problème enregistrés : ${nbEvalues} | écartés (variantes en désaccord) : ${nbEcartes} | échecs : ${nbEchecs}`);
+  const libellesEchecs = {
+    refus: 'requête refusée',
+    illisible: 'réponse illisible (JSON)',
+    sansSens: 'réponse sans liste de verdicts',
+    ficheAbsente: 'fiche absente de la réponse',
+    problemeAbsent: 'verdict manquant ou invalide pour un problème',
+  };
+  console.log('\n##### Détail des échecs #####');
+  for (const [type, liste] of Object.entries(echecs)) {
+    console.log(`  ${libellesEchecs[type]} : ${liste.length}`);
+    for (const exemple of liste.slice(0, 3)) console.log(`      ex. ${exemple}`);
+  }
   console.log(`Jetons : ${jetonsEntree} en entrée, ${jetonsSortie} en sortie`);
   console.log(`Coût réel de ce run : ${cout.toFixed(3)} $ (${((cout / etudes.length) * 100).toFixed(3)} centime de dollar par étude)`);
 }
