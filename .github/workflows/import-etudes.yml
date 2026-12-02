@@ -5,7 +5,8 @@ on:
     - cron: '13 6 * * 1'   # lundi 6h13 UTC, second essai (GitHub saute parfois un créneau)
     - cron: '37 10 * * 1'  # lundi 10h37 UTC, troisième essai
     - cron: '21 15 * * 1'  # lundi 15h21 UTC, filet de sécurité de l'après-midi
-    # Chaque essai ne tourne que si aucun run planifié n'a réussi dans les 3 derniers jours
+    # Chaque essai ne tourne que si aucun run planifié (ni aucun « Terminer la veille »)
+    # n'a réussi dans les 3 derniers jours
     # (24 nov. 2026 : GitHub peut lancer un créneau du lundi avec près d'un jour de retard).
   workflow_dispatch:
     inputs:
@@ -43,13 +44,20 @@ concurrency:
 permissions:
   contents: read
   actions: read
+
+# 2 déc. 2026 : les trois imports (aliments, habitudes, nutriments) tournent en même temps
+# pour raccourcir le run. La suite (classements, sens de l'effet, références, cache, alertes)
+# ne démarre qu'une fois les trois imports réussis : les alertes partent une seule fois, à la fin.
+# Si un import échoue, rien n'est envoyé ; le créneau suivant du lundi relance tout
+# (les études déjà en base ou déjà rejetées sont sautées), ou on lance « Terminer la veille ».
+
 jobs:
   verifier:
     runs-on: ubuntu-latest
     outputs:
       deja_fait: ${{ steps.check.outputs.deja_fait }}
     steps:
-      - name: Vérifier si un run planifié a déjà réussi dans les 3 derniers jours
+      - name: Vérifier si la veille a déjà réussi dans les 3 derniers jours
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
@@ -67,18 +75,25 @@ jobs:
                 --event schedule --limit 20 --json databaseId,conclusion,createdAt \
               | jq --arg limite "$LIMITE" --argjson moi ${{ github.run_id }} \
                 '[.[] | select(.databaseId != $moi) | select(.createdAt >= $limite) | select(.conclusion == "success")] | length')
-          if [ "$NB" -gt 0 ]; then
-            echo "Un run planifié a déjà réussi depuis le $LIMITE : on s'arrête."
+          # 2 déc. 2026 : un « Terminer la veille » réussi compte aussi (sinon les créneaux
+          # suivants relançaient toute la veille, comme les runs #138 et #139).
+          NB_TERMINER=$( (gh run list --repo "${{ github.repository }}" --workflow terminer-veille.yml \
+                --limit 20 --json conclusion,createdAt || echo '[]') \
+              | jq --arg limite "$LIMITE" \
+                '[.[] | select(.createdAt >= $limite) | select(.conclusion == "success")] | length')
+          if [ "$NB" -gt 0 ] || [ "$NB_TERMINER" -gt 0 ]; then
+            echo "La veille a déjà réussi depuis le $LIMITE : on s'arrête."
             echo "deja_fait=true" >> "$GITHUB_OUTPUT"
           else
-            echo "Aucun run réussi depuis le $LIMITE : on lance l'import."
+            echo "Aucune veille réussie depuis le $LIMITE : on lance l'import."
             echo "deja_fait=false" >> "$GITHUB_OUTPUT"
           fi
 
-  import:
+  aliments:
     needs: verifier
     if: needs.verifier.outputs.deja_fait != 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 330
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v4
@@ -101,6 +116,21 @@ jobs:
           MAX_ANALYSES_PAR_RUN: ${{ github.event.inputs.max_analyses }}
           SLUGS_CIBLES: ${{ github.event.inputs.slugs_cibles || '' }}
         run: node scripts/import-etudes.js
+
+  habitudes:
+    needs: verifier
+    if: needs.verifier.outputs.deja_fait != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Installer les dépendances
+        run: npm install @supabase/supabase-js
       - name: Lancer le script d'import des habitudes alimentaires
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -111,9 +141,23 @@ jobs:
           MAX_NOUVELLES_ETUDES_PAR_RUN: ${{ github.event.inputs.max_nouvelles_etudes }}
           MAX_ANALYSES_PAR_RUN: ${{ github.event.inputs.max_analyses }}
         run: node scripts/import-habitudes.js
+
+  nutriments:
+    needs: verifier
+    if: needs.verifier.outputs.deja_fait != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Installer les dépendances
+        run: npm install @supabase/supabase-js
       - name: Lancer le script d'import des nutriments, compléments et plantes
-        # Ajouté le 14 oct. 2026. Si cette étape échoue, les alertes partent quand même.
-        continue-on-error: true
+        # Ajouté le 14 oct. 2026.
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -124,6 +168,21 @@ jobs:
           MAX_ANALYSES_PAR_RUN: ${{ github.event.inputs.max_analyses }}
           ESTIMATION_SEULE: 'false'
         run: node scripts/import-nutriments.js
+
+  suite-et-alertes:
+    # Ne démarre que si les trois imports ont réussi.
+    needs: [aliments, habitudes, nutriments]
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Installer les dépendances
+        run: npm install @supabase/supabase-js
       - name: Classer les nouvelles études par problème de santé
         # Ajouté le 21 oct. 2026 : ne traite que les études pas encore classées.
         continue-on-error: true
