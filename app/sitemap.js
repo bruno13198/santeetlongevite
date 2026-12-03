@@ -17,7 +17,10 @@ const supabase = createClient(
 // 26 nov. 2026 : ajout de « L'étude de la semaine » (liste et numéros, datés de leur parution).
 // 28 nov. 2026 : ajout de la page /recommandations, seulement si au moins une recommandation est publiée
 // (datée de la dernière vérification des sources).
-const SEUIL_ETUDES = 1;
+// 3 déc. 2026 : retour au seuil de 3 études pour les fiches (aliments, habitudes, nutriments),
+// le même que leur règle de noindex. Les pages /sante gardent le seuil de 1 étude, comme leur page.
+const SEUIL_ETUDES_FICHES = 3;
+const SEUIL_ETUDES_PROBLEMES = 1;
 
 export default async function sitemap() {
   const baseUrl = 'https://sciencetruths.com';
@@ -57,7 +60,7 @@ export default async function sitemap() {
   // En cas d'erreur de lecture des nombres, on garde toutes les fiches plutôt que d'en retirer à tort
   const assezEtudes = (type, id) =>
     (type === 'probleme' ? erreurNombresProblemes : erreurNombres) ||
-    (nbParSujet.get(`${type}:${id}`) || 0) >= SEUIL_ETUDES;
+    (nbParSujet.get(`${type}:${id}`) || 0) >= (type === 'probleme' ? SEUIL_ETUDES_PROBLEMES : SEUIL_ETUDES_FICHES);
 
   const versUrls = (lignes, type, prefixe) =>
     (lignes || [])
