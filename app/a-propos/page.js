@@ -22,10 +22,15 @@ const plexMono = IBM_Plex_Mono({
   variable: '--font-mono',
 });
 
+// 6 déc. 2026 : page signée, contenu du site mis à jour (problèmes de santé, étude de la semaine,
+// recommandations officielles), distinction entre ce qui est automatique et ce qui est vérifié à la main,
+// date de mise à jour. À changer à chaque révision du texte.
+const DERNIERE_MISE_A_JOUR = '6 décembre 2026';
+
 export const metadata = {
   title: 'À propos — ScienceTruths',
   description:
-    "Qui fait ScienceTruths, d'où viennent les études, comment elles sont évaluées, le rôle de l'intelligence artificielle, les limites du site et son indépendance.",
+    "Qui fait ScienceTruths, d'où viennent les études, comment elles sont évaluées, ce qui est automatique et ce qui est vérifié à la main, les limites du site et son indépendance.",
   alternates: { canonical: 'https://sciencetruths.com/a-propos' },
 };
 
@@ -41,7 +46,7 @@ export default function APropos() {
         <section className={styles.section}>
           <p className={styles.tag} data-tone="mono">Qui fait le site</p>
           <p className={styles.body}>
-            ScienceTruths est un projet personnel, commencé en juillet 2026.
+            Je m'appelle Bruno Lopez. ScienceTruths est un projet personnel, commencé en juillet 2026.
             Je suis passionné de science et de nutrition, mais je n'ai pas de formation
             scientifique ou médicale.
           </p>
@@ -53,6 +58,30 @@ export default function APropos() {
           </p>
           <p className={styles.body}>
             Le site traite pour l'instant de nutrition. Le sport et le sommeil sont prévus ensuite.
+          </p>
+        </section>
+
+        {/* --- Ce que contient le site --- */}
+        <section className={styles.section}>
+          <p className={styles.tag} data-tone="mono">Ce que contient le site</p>
+          <p className={styles.body}>
+            <strong>La <Link href="/veille-scientifique">veille scientifique</Link></strong> : plus de
+            16 000 études, réparties en fiches (aliments, régimes et habitudes alimentaires,
+            nutriments, compléments et plantes, additifs et contaminants). De nouvelles études sont
+            ajoutées chaque lundi.
+          </p>
+          <p className={styles.body}>
+            <strong>Les <Link href="/sante">problèmes de santé</Link></strong> : une page par problème,
+            qui rassemble les études qui le concernent, tous aliments et compléments confondus.
+          </p>
+          <p className={styles.body}>
+            <strong><Link href="/etude-de-la-semaine">L'étude de la semaine</Link></strong> : une étude
+            récente et solide, présentée en détail chaque semaine.
+          </p>
+          <p className={styles.body}>
+            <strong>Les <Link href="/recommandations">recommandations officielles</Link></strong> : les
+            repères des agences de santé (Santé publique France, ANSES, OMS, EFSA et d'autres), avec un
+            lien vers chaque document source.
           </p>
         </section>
 
@@ -86,6 +115,11 @@ export default function APropos() {
             volontaires. Il ne dit pas si l'aliment est efficace.
           </p>
           <p className={styles.body}>
+            Pour chaque problème de santé qu'elle concerne, l'étude reçoit aussi un{' '}
+            <Link href="/niveaux-de-preuve#sens-de-l-effet">sens de l'effet</Link> : favorable, nul,
+            défavorable ou mitigé.
+          </p>
+          <p className={styles.body}>
             <strong>Dans les articles</strong>, chaque conclusion reçoit un grade de A à D selon
             GRADE, le système utilisé notamment par l'OMS et Cochrane. Le grade mesure la solidité
             de l'ensemble des preuves sur une question, pas l'importance de l'effet. Chaque
@@ -97,18 +131,28 @@ export default function APropos() {
           </p>
         </section>
 
-        {/* --- Le rôle de l'IA --- */}
+        {/* --- Automatique et vérifié --- */}
         <section className={styles.section}>
-          <p className={styles.tag} data-tone="mono">Le rôle de l'intelligence artificielle</p>
+          <p className={styles.tag} data-tone="mono">Ce qui est automatique, ce qui est vérifié à la main</p>
           <p className={styles.body}>
-            Je ne peux pas lire seul des milliers de publications. L'intelligence artificielle
-            sélectionne les études pertinentes, rédige les résumés de la veille et propose leur
-            niveau de preuve, selon des règles identiques pour toutes.
+            Je ne peux pas lire seul des milliers de publications. Pour la veille, un modèle
+            d'intelligence artificielle travaille en deux temps : il écarte d'abord les études hors
+            sujet, puis il rédige le résumé en français de chaque étude retenue et propose son niveau
+            de preuve et le sens de son effet, selon des règles identiques pour toutes.
           </p>
           <p className={styles.body}>
             Ces résumés sont produits automatiquement à partir des résumés des études (les
             abstracts), pas de leur texte intégral. Ils ne sont pas relus un par un. Quand un
             niveau a été corrigé après coup, la fiche l'indique.
+          </p>
+          <p className={styles.body}>
+            <strong>L'étude de la semaine</strong> est relue à la main : les chiffres et les
+            conclusions sont vérifiés sur l'article complet lorsqu'il est accessible, sinon sur le
+            résumé publié.
+          </p>
+          <p className={styles.body}>
+            <strong>Les recommandations officielles</strong> sont vérifiées une par une : chaque
+            repère est comparé au document officiel cité, et rien n'est ajouté qui n'y figure pas.
           </p>
           <p className={styles.body}>
             Les articles sont rédigés avec l'aide de l'IA à partir des études citées, puis relus
@@ -120,12 +164,13 @@ export default function APropos() {
         <section className={styles.section}>
           <p className={styles.tag} data-tone="mono">Les limites</p>
           <p className={styles.body}>
-            Les résumés de la veille peuvent contenir des erreurs : contresens, chiffre mal repris
-            ou niveau de preuve mal attribué. Un abstract peut aussi présenter les résultats d'une
-            étude de façon plus favorable que l'étude elle-même.
+            Les résumés de la veille peuvent contenir des erreurs : contresens, chiffre mal repris,
+            niveau de preuve ou sens de l'effet mal attribué. Un abstract peut aussi présenter les
+            résultats d'une étude de façon plus favorable que l'étude elle-même.
           </p>
           <p className={styles.body}>
-            Les articles sont relus, mais pas encore par un professionnel de santé.
+            Les articles et les études de la semaine sont relus, mais pas encore par un professionnel
+            de santé.
           </p>
           <p className={styles.body}>
             Rien sur ce site ne remplace un avis médical individualisé.
@@ -152,7 +197,7 @@ export default function APropos() {
           {/* 24 oct. 2026 : appel à relecteurs centré sur les résumés d'études de la veille. */}
           <p className={styles.body}>
             Je cherche aussi de bonnes volontés pour relire ponctuellement les résumés d'études de
-                        la veille, et à l'occasion les articles : médecins, médecins nutritionnistes,
+            la veille, et à l'occasion les articles : médecins, médecins nutritionnistes,
             pharmaciens, diététiciens-nutritionnistes,
             chercheurs ou doctorants en nutrition, physiologie, sport ou médecine préventive. Il
             s'agirait de signaler les contresens, les chiffres mal repris, les niveaux de preuve
@@ -170,6 +215,10 @@ export default function APropos() {
             <RelectureForm />
           </div>
         </section>
+
+        <p className={styles.body} style={{ marginTop: '32px', color: '#6B6E63' }}>
+          Bruno Lopez — page mise à jour le {DERNIERE_MISE_A_JOUR}.
+        </p>
 
       </div>
     </main>
