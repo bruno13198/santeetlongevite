@@ -112,10 +112,12 @@ export default function NiveauxDePreuve() {
           <strong>Pour les nutriments, compléments et plantes, seule la prise par voie orale
           compte.</strong> Les injections, perfusions ou applications sur la peau posent d'autres questions.
         </li>
-        <li>
-          <strong>Une prise de sang seule ne suffit pas.</strong> Une étude qui associe un taux sanguin
-          bas de vitamine D à une maladie ne dit pas si en prendre aide : nous retenons les études qui
-          portent sur un apport ou une supplémentation.
+                <li>
+          <strong>Les taux sanguins comptent, sauf pour quatre nutriments.</strong> Pour la plupart des
+          nutriments, une étude qui relie un taux mesuré dans le sang ou les tissus (par exemple l'indice
+          oméga-3) à un effet de santé est retenue : ce taux reflète l'apport. Pour la vitamine D, le fer
+          et les vitamines B9 et B12, les études de ce type sont innombrables et ne disent pas si en prendre
+          aide : seules les études qui portent sur un apport ou une supplémentation sont retenues pour le moment.
         </li>
         <li>
           <strong>Pas d'articles de méthode.</strong> La validation d'un questionnaire ou d'une technique
