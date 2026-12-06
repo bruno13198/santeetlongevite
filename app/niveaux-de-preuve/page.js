@@ -219,11 +219,70 @@ export default function NiveauxDePreuve() {
         forcément au curcuma en poudre de votre cuisine. Pensez à lire le résumé.
       </p>
 
+      {/* 6 déc. 2026 : explication du sens de l'effet et des verdicts de la carte des preuves. */}
+      <h2 id="sens-de-l-effet">Le sens de l'effet</h2>
+      <p>
+        Le niveau de preuve dit si une étude est solide ; le <strong>sens de l'effet</strong> dit ce
+        qu'elle a trouvé. Pour chaque problème de santé qu'elle concerne, une étude reçoit l'une de ces
+        étiquettes, du point de vue de la consommation de l'aliment, du nutriment ou du régime de la fiche :
+      </p>
+      <ul>
+        <li><strong>favorable</strong> : bénéfice observé (amélioration, risque diminué) ;</li>
+        <li><strong>nul</strong> : pas d'effet ni d'association statistiquement significatifs ;</li>
+        <li><strong>défavorable</strong> : effet néfaste (aggravation, risque augmenté, effets indésirables) ;</li>
+        <li><strong>mitigé</strong> : résultats réellement contradictoires, par exemple un effet à une dose et aucun à une autre.</li>
+      </ul>
+      <p>Quelques règles, appliquées à toutes les études :</p>
+      <ul>
+        <li>
+          Le sens repose sur les résultats et les conclusions des auteurs. Une simple tendance, non
+          significative, compte comme « nul ».
+        </li>
+        <li>
+          Dans un essai, seule la différence avec le groupe témoin compte : une amélioration dans les deux
+          groupes ne prouve rien.
+        </li>
+        <li>
+          Chaque problème est jugé sur son critère principal, par exemple les fractures ou la densité
+          osseuse pour l'ostéoporose, plutôt que sur un simple marqueur sanguin.
+        </li>
+        <li>
+          Pour une étude sur un manque ou une carence, le sens porte sur le fait d'en consommer
+          suffisamment.
+        </li>
+      </ul>
+      <p>
+        <strong>Attention</strong> : dans une étude observationnelle (niveaux 3 et 4), « favorable »
+        signifie qu'une association a été observée, pas que l'aliment en est la cause.
+      </p>
+
+      <h3>Les verdicts de la carte des preuves</h3>
+      <p>
+        Sur les fiches, la carte des preuves affiche sous chaque problème de santé un verdict calculé à
+        partir des seules études de niveaux 1 et 2 (méta-analyses d'essais et essais randomisés) :
+      </p>
+      <ul>
+        <li>moins de 2 études de ces niveaux : <strong>preuves insuffisantes</strong> ;</li>
+        <li>
+          au moins 60 % des études dans le même sens : <strong>plutôt favorable</strong>,{' '}
+          <strong>pas d'effet démontré</strong> ou <strong>plutôt défavorable</strong> ;
+        </li>
+        <li>sinon : <strong>résultats partagés</strong>.</li>
+      </ul>
+      <p>
+        Le détail du décompte s'affiche en cliquant sur le verdict. C'est un simple décompte, pas une
+        méta-analyse : il ne tient compte ni de la taille des études ni de l'importance des effets, et le
+        seuil de 60 % est une convention du site, pas une règle scientifique reconnue. Les études qui
+        trouvent un effet étant plus souvent publiées que les autres, un verdict favorable reste à
+        confirmer.
+      </p>
+
       <h2>Comment le classement est établi</h2>
       <p>
-        Le niveau est attribué automatiquement, à partir du titre et du résumé de chaque étude, par une
-        analyse assistée par intelligence artificielle qui suit des règles fixes et identiques pour toutes
-        les études. Les seuils chiffrés, comme celui des 30 participants, sont appliqués mécaniquement.
+        Le niveau et le sens de l'effet sont attribués automatiquement, à partir du titre et du résumé de
+        chaque étude, par une analyse assistée par intelligence artificielle qui suit des règles fixes et
+        identiques pour toutes les études. Les seuils chiffrés, comme celui des 30 participants, sont
+        appliqués mécaniquement.
       </p>
       <p>
         Un résumé ne contient pas tous les détails d'une étude : ce classement est une estimation, utile pour
@@ -231,11 +290,14 @@ export default function NiveauxDePreuve() {
         source originale.
       </p>
 
-      <h2>Et dans nos articles ?</h2>
+      <h2>Et dans l'étude de la semaine et les articles ?</h2>
       <p>
-        Nos articles de synthèse vont plus loin : ils évaluent l'ensemble des études disponibles sur un
-        effet donné, selon le système international GRADE, et attribuent un grade de A à D à chaque
-        conclusion.
+        <Link href="/etude-de-la-semaine">L'étude de la semaine</Link> présente chaque semaine une étude récente
+        et solide en détail, relue à la main.
+      </p>
+      <p>
+        Nos articles de synthèse évaluent l'ensemble des études disponibles sur un effet donné, selon le
+        système international GRADE, et attribuent un grade de A à D à chaque conclusion.
       </p>
 
       <Disclaimer />
