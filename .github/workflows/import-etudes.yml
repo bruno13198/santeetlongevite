@@ -1,13 +1,15 @@
 name: Import études scientifiques
 on:
+  # 7 déc. 2026 : le lancement principal vient de Vercel (Cron Jobs, vercel.json), chaque lundi
+  # à 2h00 UTC (3h à Paris l'hiver), via app/api/lancer-veille : GitHub retardait ses propres
+  # créneaux de plusieurs heures (départ à 20h03 le 30 nov., à 13h07 le 7 déc.).
+  # Les créneaux GitHub ci-dessous ne servent plus que de secours : chacun ne tourne que si
+  # aucune veille n'a réussi dans les 3 derniers jours (24 nov. 2026 : GitHub peut lancer un
+  # créneau du lundi avec près d'un jour de retard).
   schedule:
-    - cron: '43 2 * * 1'   # lundi 2h43 UTC, avant la saturation du matin européen
-    - cron: '13 6 * * 1'   # lundi 6h13 UTC, second essai (GitHub saute parfois un créneau)
-    - cron: '37 10 * * 1'  # lundi 10h37 UTC, troisième essai
+    - cron: '13 6 * * 1'   # lundi 6h13 UTC, premier secours
+    - cron: '37 10 * * 1'  # lundi 10h37 UTC, deuxième secours
     - cron: '21 15 * * 1'  # lundi 15h21 UTC, filet de sécurité de l'après-midi
-    # Chaque essai ne tourne que si aucun run planifié (ni aucun « Terminer la veille »)
-    # n'a réussi dans les 3 derniers jours
-    # (24 nov. 2026 : GitHub peut lancer un créneau du lundi avec près d'un jour de retard).
   workflow_dispatch:
     # 7 déc. 2026 : plus de champs offset et limite ici, les aliments étant découpés en 3 parts
     # (pour un run ciblé sur quelques aliments, utiliser import-aliments.yml ou slugs_cibles).
@@ -72,13 +74,20 @@ jobs:
                 --event schedule --limit 20 --json databaseId,conclusion,createdAt \
               | jq --arg limite "$LIMITE" --argjson moi ${{ github.run_id }} \
                 '[.[] | select(.databaseId != $moi) | select(.createdAt >= $limite) | select(.conclusion == "success")] | length')
+          # 7 déc. 2026 : un lancement manuel ou par Vercel réussi compte aussi (même workflow,
+          # événement workflow_dispatch). Un run manuel ciblé un lundi suffirait donc à arrêter
+          # les secours : dans ce cas, relancer la veille complète à la main.
+          NB_LANCE=$(gh run list --repo "${{ github.repository }}" --workflow "${{ github.workflow }}" \
+                --event workflow_dispatch --limit 20 --json conclusion,createdAt \
+              | jq --arg limite "$LIMITE" \
+                '[.[] | select(.createdAt >= $limite) | select(.conclusion == "success")] | length')
           # 2 déc. 2026 : un « Terminer la veille » réussi compte aussi (sinon les créneaux
           # suivants relançaient toute la veille, comme les runs #138 et #139).
           NB_TERMINER=$( (gh run list --repo "${{ github.repository }}" --workflow terminer-veille.yml \
                 --limit 20 --json conclusion,createdAt || echo '[]') \
               | jq --arg limite "$LIMITE" \
                 '[.[] | select(.createdAt >= $limite) | select(.conclusion == "success")] | length')
-          if [ "$NB" -gt 0 ] || [ "$NB_TERMINER" -gt 0 ]; then
+          if [ "$NB" -gt 0 ] || [ "$NB_LANCE" -gt 0 ] || [ "$NB_TERMINER" -gt 0 ]; then
             echo "La veille a déjà réussi depuis le $LIMITE : on s'arrête."
             echo "deja_fait=true" >> "$GITHUB_OUTPUT"
           else
