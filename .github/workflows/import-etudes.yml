@@ -9,15 +9,9 @@ on:
     # n'a réussi dans les 3 derniers jours
     # (24 nov. 2026 : GitHub peut lancer un créneau du lundi avec près d'un jour de retard).
   workflow_dispatch:
+    # 7 déc. 2026 : plus de champs offset et limite ici, les aliments étant découpés en 3 parts
+    # (pour un run ciblé sur quelques aliments, utiliser import-aliments.yml ou slugs_cibles).
     inputs:
-      offset:
-        description: 'Offset de départ (0, 200, 400, ...)'
-        required: false
-        default: '0'
-      limite:
-        description: 'Nombre d''aliments à traiter'
-        required: false
-        default: '2000'
       jours_veille:
         description: 'Fenêtre de recherche en jours (10 par défaut)'
         required: false
@@ -45,6 +39,9 @@ permissions:
   contents: read
   actions: read
 
+# 7 déc. 2026 : les aliments sont découpés en 3 parts qui tournent en même temps (environ 185 aliments
+# chacune) : le 7 déc., la recherche Europe PMC des 556 aliments avait dépassé à elle seule la limite
+# de 5 h 30. Les parts se suivent dans l'ordre des identifiants ; la dernière prend tout le reste.
 # 2 déc. 2026 : les trois imports (aliments, habitudes, nutriments) tournent en même temps
 # pour raccourcir le run. La suite (classements, sens de l'effet, références, cache, alertes)
 # ne démarre qu'une fois les trois imports réussis : les alertes partent une seule fois, à la fin.
@@ -94,6 +91,22 @@ jobs:
     if: needs.verifier.outputs.deja_fait != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 330
+    strategy:
+      # Si une part échoue, les autres vont au bout (leurs études sont enregistrées),
+      # mais la suite et les alertes ne partent pas.
+      fail-fast: false
+      matrix:
+        include:
+          - partie: 1
+            offset: '0'
+            limite: '185'
+          - partie: 2
+            offset: '185'
+            limite: '185'
+          - partie: 3
+            offset: '370'
+            limite: '2000'
+    name: aliments (part ${{ matrix.partie }}/3)
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v4
@@ -108,8 +121,8 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          OFFSET: ${{ github.event.inputs.offset || '0' }}
-          LIMITE: ${{ github.event.inputs.limite || '2000' }}
+          OFFSET: ${{ matrix.offset }}
+          LIMITE: ${{ matrix.limite }}
           JOURS_VEILLE: ${{ github.event.inputs.jours_veille || '10' }}
           RESULTATS_A_RECUPERER: ${{ github.event.inputs.resultats_a_recuperer }}
           MAX_NOUVELLES_ETUDES_PAR_RUN: ${{ github.event.inputs.max_nouvelles_etudes }}
