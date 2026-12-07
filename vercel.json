@@ -1,1 +1,8 @@
-
+{
+  "crons": [
+    {
+      "path": "/api/lancer-veille",
+      "schedule": "0 2 * * 1"
+    }
+  ]
+}
