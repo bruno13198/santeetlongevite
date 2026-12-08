@@ -5,6 +5,7 @@
 // par le composant client VeilleNavigateur.
 
 import { Suspense } from 'react';
+import Link from 'next/link';
 import { createClient } from '@supabase/supabase-js';
 import { Fraunces, IBM_Plex_Sans, IBM_Plex_Mono } from 'next/font/google';
 import VeilleNavigateur from '../components/VeilleNavigateur';
@@ -90,6 +91,28 @@ export default async function VeilleScientifique() {
         <p style={{ fontSize: '14px', marginTop: '-8px', marginBottom: '24px' }}>
           Déjà abonné ? <a href="#gerer-alertes">Gérer mes alertes ↓</a>
         </p>
+
+        {/* 8 déc. 2026 : bandeau vers la sélection des études importantes de la semaine (texte fixe) */}
+        <Link
+          href="/etudes-importantes"
+          style={{
+            display: 'block',
+            margin: '0 0 32px',
+            padding: '16px 20px',
+            borderRadius: '10px',
+            borderLeft: '4px solid #1F6B52',
+            background: '#EBF3EF',
+            color: '#1A1D18',
+            textDecoration: 'none',
+            fontSize: '15px',
+            lineHeight: 1.5,
+          }}
+        >
+          <strong style={{ color: '#1F6B52' }}>Les études importantes de la semaine.</strong> Chaque lundi, une
+          sélection des études les plus solides ajoutées à la veille : synthèses, essais randomisés et grandes
+          cohortes.{' '}
+          <span style={{ color: '#1F6B52', whiteSpace: 'nowrap' }}>Voir la sélection →</span>
+        </Link>
 
         {erreur ? (
           <p className={styles.error}>La liste n'a pas pu être chargée. Rechargez la page dans quelques instants.</p>
