@@ -27,11 +27,7 @@ export default function Nav() {
             <li><Link href="/recommandations" className={styles.link}>Recommandations</Link></li>
           </ul>
         </div>
-        <ul className={styles.right}>
-          <li><Link href="/a-propos" className={styles.link}>À propos</Link></li>
-          {/* 26 nov. 2026 : adresse en minuscules (évite la redirection automatique) */}
-          <li><Link href="/articles/pourquoi-ce-site" className={styles.link}>Pourquoi ce site</Link></li>
-        </ul>
+        {/* 8 déc. 2026 : « À propos » et « Pourquoi ce site » déplacés dans le pied de page (Footer.js) */}
       </div>
     </nav>
   );
