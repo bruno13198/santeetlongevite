@@ -107,6 +107,27 @@ async function compter(table, filtreActif = true) {
   throw new Error(`Comptage impossible pour la table ${table}`);
 }
 
+// 8 déc. 2026 : encadré « Les études importantes de la semaine » (fonction Supabase nouveautes_semaine).
+// En cas d'échec, l'encadré s'affiche sans date ni nombre plutôt que de bloquer la page.
+async function chargerSelectionSemaine() {
+  try {
+    const { data, error } = await supabase.rpc('nouveautes_semaine');
+    if (error || !Array.isArray(data) || data.length === 0) return null;
+    return { debut: data[0].debut_semaine, nombre: data.length };
+  } catch {
+    return null;
+  }
+}
+
+function dateLundi(date) {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString('fr-FR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  });
+}
+
 export default async function Home() {
   const [nbEtudes, nbAliments, nbHabitudes, nbNutriments, nbProblemes] = await Promise.all([
     compter('etudes', false),
@@ -121,13 +142,15 @@ export default async function Home() {
   const nbSujets = chiffresDisponibles ? nbAliments + nbHabitudes + nbNutriments : 0;
   const formater = (n) => n.toLocaleString('fr-FR');
 
-  const { data: articles } = await supabase
-    .from('articles')
-    .select('titre, slug, created_at')
+  // 8 déc. 2026 : la colonne « Derniers articles » devient « L'étude de la semaine » (derniers numéros).
+  const { data: numeros } = await supabase
+    .from('etudes_semaine')
+    .select('titre, slug, date_parution')
     .eq('publie', true)
-    .eq('page_site', false)
-    .order('created_at', { ascending: false })
+    .order('date_parution', { ascending: false })
     .limit(5);
+
+  const selection = await chargerSelectionSemaine();
 
   const { data: etudes } = await supabase
     .from('etudes')
@@ -168,10 +191,15 @@ export default async function Home() {
         </p>
 
         <div className={styles.intro}>
+          {/* 8 déc. 2026 : « Les articles » remplacés par les deux rendez-vous du lundi */}
           <p className={styles.introItem}>
-            <strong>Les articles</strong> — Des synthèses accessibles et documentées sur les
-            aliments, les régimes et les compléments, fondées sur l'ensemble des données
-            scientifiques disponibles.
+            <strong>L'étude de la semaine</strong> — Chaque lundi, une étude marquante de la veille,
+            décryptée pour les professionnels : ce qui a été testé, les résultats chiffrés, les limites.
+          </p>
+          <p className={styles.introItem}>
+            <strong>Les études importantes de la semaine</strong> — Chaque lundi, une sélection des
+            études les plus solides ajoutées à la veille : synthèses, essais randomisés et grandes
+            cohortes, classées par domaine de santé.
           </p>
           <p className={styles.introItem}>
             <strong>La veille scientifique</strong> — Elle couvre les aliments, les régimes et
@@ -225,17 +253,44 @@ export default async function Home() {
           </div>
         </div>
 
+        {/* 8 déc. 2026 : encadré vers la page des études importantes de la semaine */}
+        <Link
+          href="/etudes-importantes"
+          style={{
+            display: 'block',
+            margin: '0 0 40px',
+            padding: '18px 22px',
+            borderRadius: '10px',
+            borderLeft: '4px solid var(--evidence)',
+            background: 'var(--evidence-soft)',
+            color: 'var(--ink)',
+            textDecoration: 'none',
+          }}
+        >
+          <span style={{ display: 'block', fontWeight: 600, color: 'var(--evidence)', fontSize: '17px' }}>
+            Les études importantes de la semaine
+          </span>
+          <span style={{ display: 'block', fontSize: '15px', marginTop: '4px' }}>
+            {selection
+              ? `Veille du ${dateLundi(selection.debut)} : les ${selection.nombre} études les plus solides, classées par domaine de santé.`
+              : 'Chaque lundi, une sélection des études les plus solides ajoutées à la veille.'}
+          </span>
+          <span style={{ display: 'block', fontFamily: 'var(--font-mono), monospace', fontSize: '13px', marginTop: '8px', color: 'var(--evidence)' }}>
+            Voir la sélection →
+          </span>
+        </Link>
+
         <div className={styles.twoCol}>
           <section className={styles.col}>
-            <p className={styles.tag} data-tone="evidence">Derniers articles</p>
-            {(!articles || articles.length === 0) && (
-              <p className={styles.empty}>Aucun article pour le moment.</p>
+            <p className={styles.tag} data-tone="evidence">L'étude de la semaine</p>
+            {(!numeros || numeros.length === 0) && (
+              <p className={styles.empty}>Aucun numéro pour le moment.</p>
             )}
             <ul className={styles.itemList}>
-              {articles?.map((article) => (
-                <li key={article.slug}>
-                  <Link href={`/articles/${article.slug}`} className={styles.itemLink}>
-                    {article.titre}
+              {numeros?.map((numero) => (
+                <li key={numero.slug}>
+                  <Link href={`/etude-de-la-semaine/${numero.slug}`} className={styles.itemLink}>
+                    {numero.titre}
                   </Link>
                 </li>
               ))}
