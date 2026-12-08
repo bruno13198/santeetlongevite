@@ -199,6 +199,23 @@ function motsSignificatifs(nom) {
 // Lit la liste de sens d'une fiche dans la réponse de Claude (25 nov. 2026). Étude « commune » : la liste
 // unique. Comparaison : la liste rangée sous la lettre de la fiche. S'il n'y a qu'une fiche et que Claude a
 // utilisé des noms au lieu des lettres, on prend la clé qui porte le nom de la fiche ; sinon, rien.
+// 8 déc. 2026 : le modèle donne parfois, pour un problème, plusieurs verdicts au lieu d'un seul
+// (54 échecs le 7 déc.) : un objet par fiche, {"A":"favorable","B":"defavorable"}, ou une liste,
+// ["favorable","favorable"]. Pour un objet, on prend le verdict de la lettre de la fiche ; pour une
+// liste, seulement si tous les verdicts sont identiques. Sinon, rien (échec noté, comme avant).
+function resoudreVerdict(valeur, iFiche) {
+  if (typeof valeur === 'string') return normaliserSens(valeur);
+  if (Array.isArray(valeur)) {
+    const sens = valeur.map((v) => (typeof v === 'string' ? normaliserSens(v) : null));
+    return sens.length > 0 && sens.every((v) => v && v === sens[0]) ? sens[0] : null;
+  }
+  if (valeur && typeof valeur === 'object') {
+    const v = valeur[LETTRES[iFiche]];
+    return typeof v === 'string' ? normaliserSens(v) : null;
+  }
+  return null;
+}
+
 function simplifier(t) {
   return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 }
@@ -438,14 +455,18 @@ async function main() {
     // 1. Verdicts de chaque fiche
     const verdictsParFiche = e.fiches.map((f, iFiche) => {
       const brut = lireSensFiche(objet, e.fiches, iFiche);
-      return Array.isArray(brut) ? e.problemes.map((_, iP) => normaliserSens(brut[iP])) : null;
+      return Array.isArray(brut) ? e.problemes.map((_, iP) => resoudreVerdict(brut[iP], iFiche)) : null;
     });
 
     // 2. Garde-fou : dans une comparaison, deux variantes d'un même aliment (un mot significatif
     //    en commun) ne peuvent pas recevoir des verdicts différents. En cas de désaccord, rien n'est
     //    enregistré pour elles sur ce problème : le site utilisera le sens général de l'étude.
+    // 8 déc. 2026 : une liste commune qui contient des verdicts par fiche (objets {"A":…,"B":…})
+    // est en réalité une comparaison : le garde-fou s'applique aussi.
+    const verdictsParFicheDansCommune =
+      commune && objet.sens.some((v) => v && typeof v === 'object' && !Array.isArray(v));
     const ecartes = new Set();
-    if (!commune) {
+    if (!commune || verdictsParFicheDansCommune) {
       const mots = e.fiches.map((f) => motsSignificatifs(f.nom));
       for (let a = 0; a < e.fiches.length; a++) {
         for (let b = a + 1; b < e.fiches.length; b++) {
