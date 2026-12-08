@@ -62,9 +62,12 @@ function Etude({ etude }) {
       {etude.fiches?.length > 0 && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '8px' }}>
           {etude.fiches.map((f) => (
+            // 8 déc. 2026 : pas de préchargement des fiches (plusieurs centaines de liens sur la page ;
+            // le préchargement automatique de Next.js a généré des milliers de requêtes le soir de la mise en ligne).
             <Link
               key={f.url}
               href={f.url}
+              prefetch={false}
               style={{
                 fontSize: '12px',
                 padding: '2px 8px',
