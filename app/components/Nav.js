@@ -20,6 +20,8 @@ export default function Nav() {
             <li><Link href="/" className={styles.link}>Accueil</Link></li>
             {/* 26 nov. 2026 : « Articles » remplacé par « L'étude de la semaine » (les articles restent en ligne) */}
             <li><Link href="/etude-de-la-semaine" className={styles.link}>L'étude de la semaine</Link></li>
+            {/* 8 déc. 2026 : sélection des études les plus solides de la dernière veille */}
+            <li><Link href="/etudes-importantes" className={styles.link}>Études importantes</Link></li>
             <li><Link href="/veille-scientifique" className={styles.link}>Veille scientifique</Link></li>
             {/* 21 oct. 2026 : entrée par problème de santé */}
             <li><Link href="/sante" className={styles.link}>Problèmes de santé</Link></li>
