@@ -20,6 +20,15 @@ export default function Footer() {
           height={24}
         />
       </div>
+      {/* 8 déc. 2026 : « À propos » et « Pourquoi ce site » quittent le menu du haut et sont placés ici, en tête */}
+      <Link href="/a-propos" style={{ color: '#6B6E63', textDecoration: 'none' }}>
+        À propos
+      </Link>
+      {' · '}
+      <Link href="/articles/pourquoi-ce-site" style={{ color: '#6B6E63', textDecoration: 'none' }}>
+        Pourquoi ce site
+      </Link>
+      {' · '}
       <Link href="/mentions-legales" style={{ color: '#6B6E63', textDecoration: 'none' }}>
         Mentions légales
       </Link>
