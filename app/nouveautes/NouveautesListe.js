@@ -80,10 +80,17 @@ function Etude({ etude }) {
         </div>
       )}
       <div style={{ marginTop: '8px', fontSize: '14px' }}>
+        {/* 8 déc. 2026 : les deux résumés, comme sur les fiches (il n'existe pas de page par étude) */}
         {etude.resume_simplifie && (
           <details>
-            <summary style={{ cursor: 'pointer', color: '#27500A' }}>Voir le résumé</summary>
+            <summary style={{ cursor: 'pointer', color: '#27500A' }}>Résumé simplifié</summary>
             <p style={{ margin: '6px 0', color: '#333' }}>{etude.resume_simplifie}</p>
+          </details>
+        )}
+        {etude.resume_reformule && (
+          <details style={{ marginTop: '4px' }}>
+            <summary style={{ cursor: 'pointer', color: '#27500A' }}>Résumé détaillé</summary>
+            <p style={{ margin: '6px 0', color: '#333' }}>{etude.resume_reformule}</p>
           </details>
         )}
         {etude.url_originale && (
