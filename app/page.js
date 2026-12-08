@@ -89,6 +89,12 @@ function arrondirVersLeBas(nombre, pas) {
 // 30 nov. 2026 : en cas d'échec de la requête (base chargée pendant le run du lundi), on réessaie
 // jusqu'à 3 fois ; si elle échoue encore, on lève une erreur au lieu d'afficher 0 : Next.js garde
 // alors la dernière version correcte de la page jusqu'au calcul suivant.
+// 8 déc. 2026 : pendant la construction du site (déploiement), il n'existe pas encore de version
+// précédente à garder ; une erreur ferait échouer tout le déploiement. Dans ce cas seulement, on
+// renvoie null : la page est construite sans les chiffres, qui réapparaissent au calcul suivant
+// (au plus une heure plus tard).
+const PENDANT_LA_CONSTRUCTION = process.env.NEXT_PHASE === 'phase-production-build';
+
 async function compter(table, filtreActif = true) {
   for (let essai = 1; essai <= 3; essai++) {
     let requete = supabase.from(table).select('id', { count: 'exact', head: true });
@@ -97,6 +103,7 @@ async function compter(table, filtreActif = true) {
     if (!error && typeof count === 'number' && count > 0) return count;
     if (essai < 3) await new Promise((r) => setTimeout(r, 1000 * essai));
   }
+  if (PENDANT_LA_CONSTRUCTION) return null;
   throw new Error(`Comptage impossible pour la table ${table}`);
 }
 
@@ -108,7 +115,10 @@ export default async function Home() {
     compter('nutriments'),
     compter('problemes_sante'),
   ]);
-  const nbSujets = nbAliments + nbHabitudes + nbNutriments;
+  // 8 déc. 2026 : chiffres affichés seulement si tous les comptages ont réussi.
+  const chiffresDisponibles = [nbEtudes, nbAliments, nbHabitudes, nbNutriments, nbProblemes]
+    .every((n) => typeof n === 'number');
+  const nbSujets = chiffresDisponibles ? nbAliments + nbHabitudes + nbNutriments : 0;
   const formater = (n) => n.toLocaleString('fr-FR');
 
   const { data: articles } = await supabase
@@ -139,10 +149,16 @@ export default async function Home() {
         <h1 className={styles.h1}>Comment fonctionne ce site</h1>
 
         <p style={{ fontFamily: 'var(--font-mono)', fontSize: '14px', color: '#27500A', margin: '-4px 0 20px', lineHeight: 1.6 }}>
-          Plus de {formater(arrondirVersLeBas(nbEtudes, 100))} études
-          {' · '}plus de {formater(arrondirVersLeBas(nbSujets, 50))} sujets suivis
-          {' · '}{nbProblemes} problèmes de santé
-          {' · '}mise à jour chaque lundi
+          {chiffresDisponibles ? (
+            <>
+              Plus de {formater(arrondirVersLeBas(nbEtudes, 100))} études
+              {' · '}plus de {formater(arrondirVersLeBas(nbSujets, 50))} sujets suivis
+              {' · '}{nbProblemes} problèmes de santé
+              {' · '}mise à jour chaque lundi
+            </>
+          ) : (
+            'Mise à jour chaque lundi'
+          )}
         </p>
 
         <p className={styles.lede}>
