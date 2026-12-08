@@ -19,6 +19,7 @@ const supabase = createClient(
 // (datée de la dernière vérification des sources).
 // 3 déc. 2026 : retour au seuil de 3 études pour les fiches (aliments, habitudes, nutriments),
 // le même que leur règle de noindex. Les pages /sante gardent le seuil de 1 étude, comme leur page.
+// 8 déc. 2026 : ajout de la page /etudes-importantes, datée du dernier ajout d'étude.
 const SEUIL_ETUDES_FICHES = 3;
 const SEUIL_ETUDES_PROBLEMES = 1;
 
@@ -37,6 +38,7 @@ export default async function sitemap() {
     { data: nombresProblemes, error: erreurNombresProblemes },
     { data: etudesSemaine },
     { data: recommandations },
+    { data: derniereEtude },
   ] = await Promise.all([
     supabase.from('aliments').select('id, slug').eq('actif', true).range(0, 3999),
     supabase.from('habitudes_alimentaires').select('id, slug').eq('actif', true).range(0, 999),
@@ -50,6 +52,7 @@ export default async function sitemap() {
     supabase.from('nb_etudes_par_probleme').select('probleme_id, nb'),
     supabase.from('etudes_semaine').select('slug, date_parution').eq('publie', true).range(0, 999),
     supabase.from('recommandations').select('date_verification').eq('publie', true).range(0, 1999),
+    supabase.from('etudes').select('created_at').order('created_at', { ascending: false, nullsFirst: false }).limit(1),
   ]);
 
   const dateParSujet = new Map((dates || []).map((d) => [`${d.type}:${d.sujet_id}`, d.derniere]));
@@ -92,6 +95,7 @@ export default async function sitemap() {
     { url: `${baseUrl}/niveaux-de-preuve` },
     { url: `${baseUrl}/etude-de-la-semaine`, ...(dernierNumero ? { lastModified: new Date(dernierNumero) } : {}) },
     ...numeros.map((n) => ({ url: `${baseUrl}/etude-de-la-semaine/${n.slug}`, lastModified: new Date(n.date_parution) })),
+    { url: `${baseUrl}/etudes-importantes`, ...(derniereEtude?.[0]?.created_at ? { lastModified: new Date(derniereEtude[0].created_at) } : {}) },
     ...(derniereVerification ? [{ url: `${baseUrl}/recommandations`, lastModified: new Date(derniereVerification) }] : []),
     ...(articles || []).map((article) => ({ url: `${baseUrl}/articles/${article.slug}` })),
     ...versUrls(problemes, 'probleme', 'sante'),
