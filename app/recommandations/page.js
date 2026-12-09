@@ -115,7 +115,7 @@ export default async function Recommandations() {
       </p>
       {derniereVerification && (
         <p style={{ fontSize: '13px', color: '#27500A', margin: '4px 0 0' }}>
-          Sources vérifiées le {dateLisible(derniereVerification)}
+                    Dernière vérification des sources : {dateLisible(derniereVerification)}
         </p>
       )}
 
