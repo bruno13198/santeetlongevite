@@ -5,6 +5,8 @@
 // (déduit du thème et du type). Les thèmes suivent un ordre fixe ; un thème nouveau
 // s'affiche à la fin, sans rien casser. Chaque thème peut avoir une introduction, et chaque
 // carte des liens vers les fiches de la veille, sur la même ligne que le document officiel.
+// 9 déc. 2026 : tuiles « L'essentiel » (repères cochés essentiel, texte officiel inchangé), sommaire par
+// domaine, et vitamines et minéraux présentés en tableaux (un repère « Nom : valeur » par ligne).
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 
@@ -16,6 +18,15 @@ const ORDRE_THEMES = [
   'Activité physique', 'Sommeil', 'Écrans',
 ];
 const THEMES_NUTRIMENTS = ['Macronutriments et eau', 'Vitamines', 'Minéraux', 'Caféine', 'Fibres'];
+// Thèmes affichés en tableau plutôt qu'en cartes.
+const THEMES_TABLEAU = ['Vitamines', 'Minéraux'];
+// Regroupement des thèmes dans le sommaire ; un thème absent de cette liste va dans « Autres ».
+const SOMMAIRE = [
+  { titre: 'Alimentation', themes: ['Fruits et légumes', 'Fruits à coque', 'Légumes secs', 'Féculents et céréales', 'Poissons', 'Produits laitiers', 'Viandes et charcuterie', 'Matières grasses', 'Sucres', 'Sel', 'Produits transformés', 'Alcool', 'Façons de manger'] },
+  { titre: 'Nutriments', themes: ['Macronutriments et eau', 'Fibres', 'Vitamines', 'Minéraux', 'Caféine'] },
+  { titre: 'Selon les âges et les situations', themes: ['Grossesse et allaitement', 'Petite enfance (0-3 ans)', 'Enfants et adolescents', 'Personnes âgées'] },
+  { titre: 'Activité physique, sommeil et écrans', themes: ['Activité physique', 'Sommeil', 'Écrans'] },
+];
 
 const PUBLICS = [
   { cle: 'tous', libelle: 'Tous' },
@@ -97,6 +108,164 @@ function Pastilles({ options, valeur, onChange, libelle }) {
   );
 }
 
+// Une ligne « Nom : valeur » → [nom, valeur] ; null si le repère ne suit pas ce modèle.
+function decouper(repere) {
+  const i = (repere || '').indexOf(' : ');
+  return i > 0 ? [repere.slice(0, i), repere.slice(i + 3)] : null;
+}
+
+function LiensVeille({ fiches }) {
+  if (!fiches) return null;
+  return (
+    <>
+      Études de la veille :{' '}
+      {fiches.map((f, i) => (
+        <span key={f.href}>
+          {i > 0 && ', '}
+          <Link href={f.href} prefetch={false} style={{ color: '#27500A' }}>
+            {f.nom}
+          </Link>
+        </span>
+      ))}
+    </>
+  );
+}
+
+function Tableau({ lignes, liens }) {
+  const populations = [...new Set(lignes.map((r) => r.population).filter(Boolean))];
+  const sources = [];
+  const vus = new Set();
+  for (const r of lignes) {
+    const cle = `${r.agence}|${r.zone}|${r.annee}|${r.lien}`;
+    if (vus.has(cle)) continue;
+    vus.add(cle);
+    sources.push(r);
+  }
+  const cellule = { padding: '8px 10px', borderBottom: '1px solid #eef1ea', verticalAlign: 'top', textAlign: 'left' };
+  return (
+    <div style={{ margin: '12px 0' }}>
+      <div style={{ overflowX: 'auto' }}>
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '15px' }}>
+          <thead>
+            <tr style={{ background: '#f4f8ef', color: '#27500A' }}>
+              <th style={{ ...cellule, width: '38%' }}>Nutriment</th>
+              <th style={cellule}>
+                Apport de référence{populations.length === 1 ? ` (${populations[0].toLowerCase()})` : ''}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {lignes.map((r) => {
+              const [nom, valeur] = decouper(r.repere);
+              return (
+                <tr key={r.id}>
+                  <td style={{ ...cellule, fontWeight: 600, color: '#1f2a14' }}>{nom}</td>
+                  <td style={cellule}>
+                    {valeur}
+                    {populations.length > 1 && r.population && (
+                      <span style={{ display: 'block', fontSize: '12px', color: '#6B6E63' }}>{r.population}</span>
+                    )}
+                    {r.resume && <span style={{ display: 'block', fontSize: '13px', color: '#444', marginTop: '2px' }}>{r.resume}</span>}
+                    {liens[r.id] && (
+                      <span style={{ display: 'block', fontSize: '12px', color: '#6B6E63', marginTop: '2px' }}>
+                        <LiensVeille fiches={liens[r.id]} />
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p style={{ fontSize: '13px', color: '#6B6E63', margin: '8px 0 0' }}>
+        Source :{' '}
+        {sources.map((r, i) => (
+          <span key={r.id}>
+            {i > 0 && ' ; '}
+            {[r.agence, r.zone, r.annee].filter(Boolean).join(' · ')}
+            {r.lien && (
+              <>
+                {' — '}
+                <a href={r.lien} target="_blank" rel="noopener noreferrer" style={{ color: '#27500A' }} title={r.titre_document || undefined}>
+                  Document officiel →
+                </a>
+              </>
+            )}
+          </span>
+        ))}
+      </p>
+    </div>
+  );
+}
+
+function Essentiel({ recommandations, onChoisir }) {
+  const tuiles = recommandations
+    .filter((r) => r.essentiel)
+    .sort((a, b) => rangTheme(a.theme) - rangTheme(b.theme) || (a.ordre || 0) - (b.ordre || 0));
+  if (tuiles.length === 0) return null;
+  return (
+    <section aria-labelledby="essentiel" style={{ marginTop: '24px' }}>
+      <h2 id="essentiel" style={{ fontSize: '20px', color: '#27500A', margin: '0 0 12px' }}>L’essentiel</h2>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: '12px' }}>
+        {tuiles.map((r) => (
+          <a
+            key={r.id}
+            href={`#${ancreTheme(r.theme)}`}
+            onClick={onChoisir}
+            style={{
+              display: 'block',
+              border: '1px solid #c9d8bf',
+              background: '#f4f8ef',
+              borderRadius: '10px',
+              padding: '12px 14px',
+              textDecoration: 'none',
+              color: '#1f2a14',
+            }}
+          >
+            <span style={{ display: 'block', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#27500A', fontWeight: 600 }}>
+              {r.theme}
+            </span>
+            <span style={{ display: 'block', fontSize: '15px', fontWeight: 600, margin: '4px 0', lineHeight: 1.35 }}>{r.repere}</span>
+            <span style={{ display: 'block', fontSize: '12px', color: '#6B6E63' }}>{r.agence}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Sommaire({ themes }) {
+  if (themes.length === 0) return null;
+  const restants = new Set(themes);
+  const blocs = SOMMAIRE.map((b) => {
+    const presents = b.themes.filter((t) => restants.has(t));
+    presents.forEach((t) => restants.delete(t));
+    return { titre: b.titre, themes: presents };
+  });
+  if (restants.size > 0) blocs.push({ titre: 'Autres', themes: [...restants] });
+  return (
+    <nav aria-label="Sommaire" style={{ marginTop: '28px', padding: '14px 16px', border: '1px solid #eee', borderRadius: '8px' }}>
+      <strong style={{ display: 'block', fontSize: '15px', marginBottom: '6px' }}>Sommaire</strong>
+      {blocs
+        .filter((b) => b.themes.length > 0)
+        .map((b) => (
+          <p key={b.titre} style={{ margin: '4px 0', fontSize: '14px' }}>
+            <span style={{ color: '#6B6E63' }}>{b.titre} : </span>
+            {b.themes.map((t, i) => (
+              <span key={t}>
+                {i > 0 && ' · '}
+                <a href={`#${ancreTheme(t)}`} style={{ color: '#27500A' }}>
+                  {t}
+                </a>
+              </span>
+            ))}
+          </p>
+        ))}
+    </nav>
+  );
+}
+
 export default function RecommandationsListe({ recommandations, intros = {}, liens = {} }) {
   const [publicChoisi, setPublicChoisi] = useState('tous');
   const [domaine, setDomaine] = useState('tous');
@@ -121,7 +290,16 @@ export default function RecommandationsListe({ recommandations, intros = {}, lie
 
   return (
     <div style={{ marginTop: '24px' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+      {/* Un clic sur une tuile remet les filtres à zéro, pour que le thème visé soit bien affiché. */}
+      <Essentiel
+        recommandations={recommandations}
+        onChoisir={() => {
+          setPublicChoisi('tous');
+          setDomaine('tous');
+        }}
+      />
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '28px' }}>
         <Pastilles options={PUBLICS} valeur={publicChoisi} onChange={setPublicChoisi} libelle="Public" />
         <Pastilles options={DOMAINES} valeur={domaine} onChange={setDomaine} libelle="Domaine" />
       </div>
@@ -129,12 +307,17 @@ export default function RecommandationsListe({ recommandations, intros = {}, lie
         {total} recommandation{total > 1 ? 's' : ''}
       </p>
 
+      <Sommaire themes={groupes.map(([theme]) => theme)} />
+
       {groupes.length === 0 && <p style={{ color: '#6B6E63' }}>Aucune recommandation pour cette combinaison de filtres.</p>}
 
       {groupes.map(([theme, lignes]) => (
         <section key={theme} id={ancreTheme(theme)} style={{ marginTop: '28px', scrollMarginTop: '80px' }}>
           <h2 style={{ fontSize: '20px', color: '#27500A', borderBottom: '1px solid #eee', paddingBottom: '6px' }}>{theme}</h2>
           {intros[theme] && <p style={{ fontSize: '15px', color: '#444', margin: '8px 0 4px' }}>{intros[theme]}</p>}
+          {THEMES_TABLEAU.includes(theme) && lignes.every((r) => decouper(r.repere)) ? (
+            <Tableau lignes={lignes} liens={liens} />
+          ) : (
           <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
             {lignes.map((r) => (
               <li key={r.id} style={{ border: '1px solid #e6ece0', borderRadius: '8px', padding: '14px 16px', margin: '12px 0' }}>
@@ -162,24 +345,13 @@ export default function RecommandationsListe({ recommandations, intros = {}, lie
                       </a>
                     )}
                     {r.lien && liens[r.id] && ' · '}
-                    {liens[r.id] && (
-                      <>
-                        Études de la veille :{' '}
-                        {liens[r.id].map((f, i) => (
-                          <span key={f.href}>
-                            {i > 0 && ', '}
-                            <Link href={f.href} style={{ color: '#27500A' }}>
-                              {f.nom}
-                            </Link>
-                          </span>
-                        ))}
-                      </>
-                    )}
+                    {liens[r.id] && <LiensVeille fiches={liens[r.id]} />}
                   </span>
                 )}
               </li>
             ))}
           </ul>
+          )}
         </section>
       ))}
     </div>
