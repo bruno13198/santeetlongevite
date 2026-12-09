@@ -5,6 +5,8 @@
 // Chaque thème a une ancre (#viandes-et-charcuterie…) pour de futurs liens depuis les fiches.
 // Chaque thème peut avoir un texte d’introduction (table recommandations_themes), et chaque carte
 // des liens « Études de la veille » vers ses fiches (table recommandations_sujets, fiches actives seulement).
+// 9 déc. 2026 : refonte (tuiles « L'essentiel » via la colonne essentiel, sommaire, tableaux vitamines et
+// minéraux, date de vérification en haut) ; la HAS, absente des repères, est retirée de l'introduction.
 import { createClient } from '@supabase/supabase-js';
 import Breadcrumbs from '../components/Breadcrumbs';
 import RecommandationsListe from '../components/RecommandationsListe';
@@ -57,7 +59,7 @@ async function lireLiens() {
 async function lireRecommandations() {
   const { data } = await supabase
     .from('recommandations')
-    .select('id, theme, agence, zone, annee, population, type, repere, resume, titre_document, lien, date_verification, ordre')
+    .select('id, theme, agence, zone, annee, population, type, repere, resume, titre_document, lien, date_verification, ordre, essentiel')
     .eq('publie', true)
     .order('theme', { ascending: true })
     .order('ordre', { ascending: true })
@@ -79,7 +81,7 @@ export async function generateMetadata() {
   return {
     title: 'Recommandations officielles en nutrition, activité physique et sommeil | ScienceTruths',
     description:
-      'Les repères des autorités de santé (Santé publique France, HCSP, ANSES, HAS, OMS, EFSA) sur l’alimentation, les vitamines et minéraux, l’activité physique, le sommeil et les écrans, sourcés et datés.',
+      'Les repères des autorités de santé (Santé publique France, HCSP, ANSES, EFSA, OMS) sur l’alimentation, les vitamines et minéraux, l’activité physique, le sommeil et les écrans, sourcés et datés.',
     alternates: { canonical: ADRESSE },
     // Tant qu'aucune recommandation n'est publiée, la page n'est pas indexée.
     ...(recommandations.length === 0 ? { robots: { index: false, follow: true } } : {}),
@@ -103,14 +105,19 @@ export default async function Recommandations() {
       />
       <h1 style={{ marginTop: '16px' }}>Ce que recommandent les autorités de santé</h1>
       <p style={{ color: '#444' }}>
-        Les repères officiels de Santé publique France, du Haut Conseil de la santé publique, de l’ANSES, de la HAS,
-        de l’OMS et de l’EFSA sur l’alimentation, les vitamines et minéraux, l’activité physique, le sommeil et les
-        écrans. Chaque repère renvoie au document officiel et indique son année.
+        Les repères officiels de Santé publique France, du Haut Conseil de la santé publique, de l’ANSES, de l’EFSA,
+        de l’OMS et d’autres organismes de référence sur l’alimentation, les vitamines et minéraux, l’activité
+        physique, le sommeil et les écrans. Chaque repère renvoie au document officiel et indique son année.
       </p>
       <p style={{ color: '#444' }}>
         La veille scientifique montre les études au fur et à mesure de leur publication ; les recommandations sont la
         synthèse officielle de l’ensemble des connaissances, qui évolue plus lentement.
       </p>
+      {derniereVerification && (
+        <p style={{ fontSize: '13px', color: '#27500A', margin: '4px 0 0' }}>
+          Sources vérifiées le {dateLisible(derniereVerification)}
+        </p>
+      )}
 
       {recommandations.length === 0 ? (
         <p style={{ color: '#6B6E63', marginTop: '24px' }}>Les recommandations seront publiées très prochainement.</p>
