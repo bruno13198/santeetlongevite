@@ -27,6 +27,12 @@ const nextConfig = {
         destination: '/articles/la-sardine-benefices-poisson',
         permanent: true,
       },
+      // 10 déc. 2026 : ancienne adresse de l'article sur le chou (slug modifié), signalée en 404 par Search Console
+      {
+        source: '/articles/le-chou-que-dit-vraiment-la-science',
+        destination: '/articles/le-chou-etudes',
+        permanent: true,
+      },
       // 9 nov. 2026 : fiches désactivées, signalées en 404 par Search Console
       {
         source: '/habitudes/regime-nicoya',
