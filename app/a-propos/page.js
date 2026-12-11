@@ -25,7 +25,8 @@ const plexMono = IBM_Plex_Mono({
 // 6 déc. 2026 : page signée, contenu du site mis à jour (problèmes de santé, étude de la semaine,
 // recommandations officielles), distinction entre ce qui est automatique et ce qui est vérifié à la main,
 // date de mise à jour. À changer à chaque révision du texte.
-const DERNIERE_MISE_A_JOUR = '6 décembre 2026';
+// 11 déc. 2026 : ajout des études importantes de la semaine (contenu du site et vérification).
+const DERNIERE_MISE_A_JOUR = '11 décembre 2026';
 
 export const metadata = {
   title: 'À propos — ScienceTruths',
@@ -77,6 +78,12 @@ export default function APropos() {
           <p className={styles.body}>
             <strong><Link href="/etude-de-la-semaine">L'étude de la semaine</Link></strong> : une étude
             récente et solide, présentée en détail chaque semaine.
+          </p>
+          <p className={styles.body}>
+            <strong>Les <Link href="/etudes-importantes">études importantes de la semaine</Link></strong> :
+            chaque lundi, une sélection des études les plus solides ajoutées à la veille (synthèses
+            d'essais, essais randomisés, cohortes prospectives d'au moins 1 000 participants et
+            synthèses d'études observationnelles), classées par domaine de santé.
           </p>
           <p className={styles.body}>
             <strong>Les <Link href="/recommandations">recommandations officielles</Link></strong> : les
@@ -149,6 +156,11 @@ export default function APropos() {
             <strong>L'étude de la semaine</strong> est relue à la main : les chiffres et les
             conclusions sont vérifiés sur l'article complet lorsqu'il est accessible, sinon sur le
             résumé publié.
+          </p>
+          <p className={styles.body}>
+            <strong>Les études importantes de la semaine</strong> sont sélectionnées automatiquement
+            selon les règles ci-dessus. Leur liste est relue chaque semaine : les études qui
+            paraissent mal classées sont vérifiées sur leur résumé et corrigées.
           </p>
           <p className={styles.body}>
             <strong>Les recommandations officielles</strong> sont vérifiées une par une : chaque
