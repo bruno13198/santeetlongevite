@@ -20,6 +20,7 @@ const ORDRE_THEMES = [
 const THEMES_NUTRIMENTS = ['Macronutriments et eau', 'Vitamines', 'Minéraux', 'Caféine', 'Fibres', 'Vitamines des enfants', 'Minéraux des enfants'];
 // Thèmes affichés en tableau plutôt qu'en cartes.
 // 11 déc. 2026 : + valeurs des enfants et adolescents (ANSES 2021).
+const THEMES_POPULATIONS = ['Grossesse et allaitement', 'Petite enfance (0-3 ans)', 'Enfants et adolescents', 'Personnes âgées'];
 const THEMES_TABLEAU = ['Vitamines', 'Minéraux', 'Vitamines des enfants', 'Minéraux des enfants'];
 // Regroupement des thèmes dans le sommaire ; un thème absent de cette liste va dans « Autres ».
 const SOMMAIRE = [
@@ -46,9 +47,12 @@ const DOMAINES = [
   { cle: 'ecrans', libelle: 'Écrans' },
 ];
 
-function publicsDe(population) {
-  const p = (population || '').toLowerCase();
+// 11 déc. 2026 : le résumé compte aussi (ex. tableau des vitamines adultes : « Grossesse : 700 µg »),
+// pour que le filtre Grossesse retrouve ces valeurs.
+function publicsDe(r) {
+  const p = (r.population || '').toLowerCase();
   const res = new Set();
+  if (/grossesse|enceinte|allait/.test((r.resume || '').toLowerCase())) res.add('grossesse');
   if (/adulte/.test(p)) res.add('adultes');
   if (/enceinte|allait|grossesse|accouchement/.test(p)) res.add('grossesse');
   if (/nourrisson|mois|moins de 3 ans|moins de 5 ans|1 à 2 ans|3 à 4 ans|3 à 6 ans|2 à 9 ans/.test(p)) res.add('petite');
@@ -62,6 +66,9 @@ function domaineDe(r) {
   if (r.type === 'Repère de sommeil' || r.theme === 'Sommeil') return 'sommeil';
   if (r.type === 'Repère d’activité physique' || r.theme === 'Activité physique') return 'activite';
   if (THEMES_NUTRIMENTS.includes(r.theme)) return 'nutriments';
+  // 11 déc. 2026 : dans les thèmes par population (grossesse, enfants…), un repère sur un nutriment
+  // (acide folique, vitamine D, iode, fer…) relève du domaine « Vitamines, minéraux et nutriments ».
+  if (THEMES_POPULATIONS.includes(r.theme) && /vitamine|acide folique|folate|\biode\b|\bfer\b|calcium|zinc|magnésium|oméga|dha|caféine|supplément/i.test(r.repere || '')) return 'nutriments';
   return 'alimentation';
 }
 
@@ -274,7 +281,7 @@ export default function RecommandationsListe({ recommandations, intros = {}, lie
   const groupes = useMemo(() => {
     const filtrees = recommandations.filter(
       (r) =>
-        (publicChoisi === 'tous' || publicsDe(r.population).has(publicChoisi)) &&
+        (publicChoisi === 'tous' || publicsDe(r).has(publicChoisi)) &&
         (domaine === 'tous' || domaineDe(r) === domaine)
     );
     const parTheme = new Map();
