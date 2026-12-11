@@ -14,17 +14,18 @@ const ORDRE_THEMES = [
   'Fruits et légumes', 'Fruits à coque', 'Légumes secs', 'Féculents et céréales', 'Fibres', 'Poissons',
   'Produits laitiers', 'Viandes et charcuterie', 'Matières grasses', 'Sucres', 'Sel', 'Produits transformés',
   'Alcool', 'Façons de manger', 'Macronutriments et eau', 'Vitamines', 'Minéraux', 'Caféine',
-  'Grossesse et allaitement', 'Petite enfance (0-3 ans)', 'Enfants et adolescents', 'Personnes âgées',
-  'Activité physique', 'Sommeil', 'Écrans',
+  'Grossesse et allaitement', 'Petite enfance (0-3 ans)', 'Enfants et adolescents', 'Vitamines des enfants',
+  'Minéraux des enfants', 'Personnes âgées', 'Activité physique', 'Sommeil', 'Écrans',
 ];
-const THEMES_NUTRIMENTS = ['Macronutriments et eau', 'Vitamines', 'Minéraux', 'Caféine', 'Fibres'];
+const THEMES_NUTRIMENTS = ['Macronutriments et eau', 'Vitamines', 'Minéraux', 'Caféine', 'Fibres', 'Vitamines des enfants', 'Minéraux des enfants'];
 // Thèmes affichés en tableau plutôt qu'en cartes.
-const THEMES_TABLEAU = ['Vitamines', 'Minéraux'];
+// 11 déc. 2026 : + valeurs des enfants et adolescents (ANSES 2021).
+const THEMES_TABLEAU = ['Vitamines', 'Minéraux', 'Vitamines des enfants', 'Minéraux des enfants'];
 // Regroupement des thèmes dans le sommaire ; un thème absent de cette liste va dans « Autres ».
 const SOMMAIRE = [
   { titre: 'Alimentation', themes: ['Fruits et légumes', 'Fruits à coque', 'Légumes secs', 'Féculents et céréales', 'Poissons', 'Produits laitiers', 'Viandes et charcuterie', 'Matières grasses', 'Sucres', 'Sel', 'Produits transformés', 'Alcool', 'Façons de manger'] },
   { titre: 'Nutriments', themes: ['Macronutriments et eau', 'Fibres', 'Vitamines', 'Minéraux', 'Caféine'] },
-  { titre: 'Selon les âges et les situations', themes: ['Grossesse et allaitement', 'Petite enfance (0-3 ans)', 'Enfants et adolescents', 'Personnes âgées'] },
+  { titre: 'Selon les âges et les situations', themes: ['Grossesse et allaitement', 'Petite enfance (0-3 ans)', 'Enfants et adolescents', 'Vitamines des enfants', 'Minéraux des enfants', 'Personnes âgées'] },
   { titre: 'Activité physique, sommeil et écrans', themes: ['Activité physique', 'Sommeil', 'Écrans'] },
 ];
 
