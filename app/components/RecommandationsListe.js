@@ -59,6 +59,9 @@ function publicsDe(r) {
   if (/nourrisson|mois|moins de 3 ans|moins de 5 ans|\b1 à \d+ ans|3 à 4 ans|3 à 6 ans|2 à 9 ans/.test(p)) res.add('petite');
   if (/enfant|adolescent/.test(p)) res.add('enfants');
   if (/65 ans|75 ans|âgée/.test(p)) res.add('agees');
+  // 11 déc. 2026 : les références vitamines et minéraux des adultes s'appliquent aussi aux personnes âgées
+  // (ANSES 2021 : données insuffisantes pour des valeurs propres).
+  if ((r.theme === 'Vitamines' || r.theme === 'Minéraux') && /adulte/.test(p)) res.add('agees');
   return res;
 }
 
@@ -69,7 +72,9 @@ function domaineDe(r) {
   if (THEMES_NUTRIMENTS.includes(r.theme)) return 'nutriments';
   // 11 déc. 2026 : dans les thèmes par population (grossesse, enfants…), un repère sur un nutriment
   // (acide folique, vitamine D, iode, fer…) relève du domaine « Vitamines, minéraux et nutriments ».
-  if (THEMES_POPULATIONS.includes(r.theme) && /vitamine|acide folique|folate|\biode\b|\bfer\b|calcium|zinc|magnésium|oméga|dha|caféine|supplément/i.test(r.repere || '')) return 'nutriments';
+  // Même logique pour l'activité physique (ex. « Au moins 30 minutes d'activité dynamique » chez les plus de 75 ans).
+  if (THEMES_POPULATIONS.includes(r.theme) && /activité physique|activité dynamique|marche\b|\bsport/i.test(r.repere || '')) return 'activite';
+  if (THEMES_POPULATIONS.includes(r.theme) && /vitamine|acide folique|folate|\biode\b|\bfer\b|calcium|zinc|magnésium|oméga|dha|caféine|supplément|protéine|\bboire\b|litre/i.test(r.repere || '')) return 'nutriments';
   return 'alimentation';
 }
 
