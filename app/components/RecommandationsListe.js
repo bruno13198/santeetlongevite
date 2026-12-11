@@ -55,7 +55,8 @@ function publicsDe(r) {
   if (/grossesse|enceinte|allait/.test((r.resume || '').toLowerCase())) res.add('grossesse');
   if (/adulte/.test(p)) res.add('adultes');
   if (/enceinte|allait|grossesse|accouchement/.test(p)) res.add('grossesse');
-  if (/nourrisson|mois|moins de 3 ans|moins de 5 ans|1 à 2 ans|3 à 4 ans|3 à 6 ans|2 à 9 ans/.test(p)) res.add('petite');
+  // 11 déc. 2026 : « 1 à N ans » (ex. tableaux des enfants de 1 à 17 ans) couvre aussi la petite enfance.
+  if (/nourrisson|mois|moins de 3 ans|moins de 5 ans|\b1 à \d+ ans|3 à 4 ans|3 à 6 ans|2 à 9 ans/.test(p)) res.add('petite');
   if (/enfant|adolescent/.test(p)) res.add('enfants');
   if (/65 ans|75 ans|âgée/.test(p)) res.add('agees');
   return res;
