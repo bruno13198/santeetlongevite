@@ -83,9 +83,16 @@ export async function metadonneesCroisement(type, params, searchParams) {
 
 // Bloc « État des preuves » : répartition par niveau et verdict des niveaux 1 et 2 pour ce croisement.
 async function EtatDesPreuves({ type, fiche, probleme }) {
-  const [{ data: lignes }, { data: verdicts }] = await Promise.all([
+  const [{ data: lignes }, { data: verdicts }, { data: sensLignes }] = await Promise.all([
     supabase.rpc('comptes_etudes', { p_type: type, p_sujet: fiche.id, p_recherche: null, p_probleme: probleme.slug }),
     supabase.rpc('verdicts_probleme', { p_probleme: probleme.id }),
+    supabase
+      .from('sens_effectif')
+      .select('sens')
+      .eq('fiche_type', type)
+      .eq('fiche_id', fiche.id)
+      .eq('probleme_id', probleme.id)
+      .range(0, 4999),
   ]);
   const comptes = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
   for (const l of lignes || []) comptes[l.niveau] = Number(l.nb);
@@ -96,6 +103,19 @@ async function EtatDesPreuves({ type, fiche, probleme }) {
   const ligneVerdict = (verdicts || []).find((v) => v.fiche_type === type && v.slug === fiche.slug);
   const verdict = verdicts ? calculerVerdict(ligneVerdict) : null;
   const v = verdict ? VERDICTS[verdict.cle] : null;
+
+  // Sens de l'effet de toutes les études du croisement, tous niveaux confondus (déjà évalué à l'import).
+  const sens = { favorable: 0, nul: 0, defavorable: 0, mitige: 0 };
+  for (const l of sensLignes || []) if (l.sens in sens) sens[l.sens] += 1;
+  const libellesSens = [
+    [sens.favorable, 'favorable', 'favorables'],
+    [sens.nul, 'sans effet', 'sans effet'],
+    [sens.defavorable, 'défavorable', 'défavorables'],
+    [sens.mitige, 'partagée', 'partagées'],
+  ]
+    .filter(([n]) => n > 0)
+    .map(([n, un, plusieurs]) => `${n.toLocaleString('fr-FR')} ${n > 1 ? plusieurs : un}`)
+    .join(', ');
 
   const cadre = { margin: '20px 0 28px', padding: '16px 18px', backgroundColor: '#F7F9F4', border: '1px solid #DCE4D3', borderRadius: '10px' };
   return (
@@ -129,19 +149,36 @@ async function EtatDesPreuves({ type, fiche, probleme }) {
           </p>
         </>
       )}
-      <p style={{ margin: '14px 0 0' }}>
-        <strong>Verdict des méta-analyses et des essais : </strong>
-        {v ? (
-          <span title={verdict.detail} style={{ color: v.couleur, fontWeight: 600 }}>
-            {v.symbole} {v.libelle}
-          </span>
-        ) : (
-          <span style={{ color: '#6B6E63' }}>pas encore assez de méta-analyses ou d'essais pour se prononcer.</span>
-        )}
-      </p>
-      {v && verdict.detail && <p style={{ fontSize: '13px', color: '#4A4D45', margin: '4px 0 0' }}>{verdict.detail}</p>}
+      {solides === 0 ? (
+        // Aucune étude de niveau 1 ou 2 : pas de verdict, mais pas de « preuves insuffisantes » trompeur
+        // (pour un risque comme une infection ou un contaminant, les essais sont souvent impossibles).
+        <p style={{ margin: '14px 0 0', lineHeight: 1.6 }}>
+          <strong>Aucune méta-analyse ni aucun essai sur ce sujet.</strong> Pour certains risques (infections,
+          contaminants), les essais sont impossibles : les données viennent d'observations et de cas cliniques,
+          à lire avec leur niveau de preuve.
+        </p>
+      ) : (
+        <>
+          <p style={{ margin: '14px 0 0' }}>
+            <strong>Verdict des méta-analyses et des essais : </strong>
+            {v ? (
+              <span title={verdict.detail} style={{ color: v.couleur, fontWeight: 600 }}>
+                {v.symbole} {v.libelle}
+              </span>
+            ) : (
+              <span style={{ color: '#6B6E63' }}>pas encore assez de méta-analyses ou d'essais pour se prononcer.</span>
+            )}
+          </p>
+          {v && verdict.detail && <p style={{ fontSize: '13px', color: '#4A4D45', margin: '4px 0 0' }}>{verdict.detail}</p>}
+        </>
+      )}
+      {libellesSens && (
+        <p style={{ fontSize: '13px', color: '#4A4D45', margin: '8px 0 0' }}>
+          <strong>Sens de l'effet, toutes études confondues (tous niveaux de preuve) :</strong> {libellesSens}.
+        </p>
+      )}
       <p style={{ fontSize: '12px', color: '#8A8D85', margin: '10px 0 0' }}>
-        Verdict établi automatiquement à partir des résumés. Les études qui trouvent un effet sont plus souvent publiées que
+        Verdict et sens de l'effet établis automatiquement à partir des résumés. Les études qui trouvent un effet sont plus souvent publiées que
         les autres : un verdict favorable reste à confirmer.{' '}
         <a href="/niveaux-de-preuve" style={{ color: '#6B6E63' }}>Comprendre les niveaux</a>
       </p>
