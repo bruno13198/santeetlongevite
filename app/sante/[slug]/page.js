@@ -111,10 +111,13 @@ export default async function PageProbleme({ params, searchParams }) {
   if (!probleme) notFound();
 
     // 13 nov. 2026 : verdict des méta-analyses et essais pour chaque sujet (vide en cas d'erreur).
-  const [{ data: sujets }, { data: verdicts }] = await Promise.all([
+  // 14 déc. 2026 : croisements « fiche + problème » qui ont leur propre page (vue croisements_indexables).
+  const [{ data: sujets }, { data: verdicts }, { data: croisements }] = await Promise.all([
     supabase.rpc('sujets_par_probleme_niveaux', { p_probleme: probleme.id, p_limite: 15 }),
     supabase.rpc('verdicts_probleme', { p_probleme: probleme.id }),
+    supabase.from('croisements_indexables').select('type, fiche_slug').eq('probleme_id', probleme.id),
   ]);
+  const aSaPage = new Set((croisements || []).map((c) => `${c.type}:${c.fiche_slug}`));
   const verdictParSujet = new Map((verdicts || []).map((v) => [`${v.fiche_type}:${v.slug}`, v]))
   const domainesActifs = DOMAINES.filter((d) => d.actif);
 
@@ -179,7 +182,11 @@ export default async function PageProbleme({ params, searchParams }) {
               return (
                 <li key={`${s.type}-${s.slug}`} style={{ padding: '6px 0', borderBottom: '1px solid #f0f0f0' }}>
                   <Link
-                    href={`${PREFIXES[s.type]}/${s.slug}?probleme=${slug}#etudes`}
+                    href={
+                      aSaPage.has(`${s.type}:${s.slug}`)
+                        ? `${PREFIXES[s.type]}/${s.slug}/${slug}`
+                        : `${PREFIXES[s.type]}/${s.slug}?probleme=${slug}#etudes`
+                    }
                     title={`Les ${s.nb} études sur ${s.nom.toLowerCase()} et ${probleme.nom.toLowerCase()}`}
                     style={{ color: '#27500A' }}
                   >
