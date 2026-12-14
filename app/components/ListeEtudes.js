@@ -548,8 +548,11 @@ const styleLienPage = {
   fontSize: '14px',
 };
 
-export default function ListeEtudes({ etudes, comptes, totalSelection, parametres, chemin, problemes = [], sensParEtude = {} }) {
+// 14 déc. 2026 : problemeExport sert aux pages croisement (ex. /nutriments/omega-3/depression) : le problème
+// y est fixé par l'adresse, il n'apparaît donc pas dans les liens de filtre, mais les exports doivent le garder.
+export default function ListeEtudes({ etudes, comptes, totalSelection, parametres, chemin, problemes = [], sensParEtude = {}, problemeExport = '' }) {
   const { niveau, revues, tri, q, page, probleme } = parametres;
+  const parametresExport = problemeExport ? { ...parametres, probleme: problemeExport } : parametres;
   const nomProbleme = problemes.find((p) => p.slug === probleme)?.nom || '';
   const nbPages = Math.max(1, Math.ceil(totalSelection / TAILLE_PAGE));
   const nonClassees = comptes[0] || 0;
@@ -704,12 +707,12 @@ export default function ListeEtudes({ etudes, comptes, totalSelection, parametre
                 {totalSelection > 0 && (
           <span style={{ display: 'inline-block', marginLeft: '12px' }}>
             Exporter ces {totalSelection > 2000 ? '2 000 premières ' : ''}études :{' '}
-            <a href={lienExport(chemin, parametres, 'csv')} style={{ color: '#555' }} rel="nofollow">tableau de preuves (Excel)</a>
+            <a href={lienExport(chemin, parametresExport, 'csv')} style={{ color: '#555' }} rel="nofollow">tableau de preuves (Excel)</a>
             {' · '}
-            <a href={lienExport(chemin, parametres, 'ris')} style={{ color: '#555' }} rel="nofollow">importer dans Zotero, EndNote ou Mendeley</a>
+            <a href={lienExport(chemin, parametresExport, 'ris')} style={{ color: '#555' }} rel="nofollow">importer dans Zotero, EndNote ou Mendeley</a>
             {' · '}
             {/* 19 nov. 2026 : liste de références Vancouver numérotée, dans un nouvel onglet */}
-            <a href={lienExport(chemin, parametres, 'html')} style={{ color: '#555' }} rel="nofollow" target="_blank">liste de références (Vancouver)</a>
+            <a href={lienExport(chemin, parametresExport, 'html')} style={{ color: '#555' }} rel="nofollow" target="_blank">liste de références (Vancouver)</a>
           </span>
         )}
       </p>
