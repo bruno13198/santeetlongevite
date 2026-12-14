@@ -2,7 +2,7 @@ export const revalidate = 60;
 
 import { createClient } from '@supabase/supabase-js';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import Disclaimer from '../../components/Disclaimer';
 import Breadcrumbs from '../../components/Breadcrumbs';
 import SectionEtudes from '../../components/SectionEtudes';
@@ -104,6 +104,19 @@ export default async function FicheAliment({ params, searchParams }) {
 
   // Fiche inexistante ou désactivée : vraie page 404, pour que Google l'oublie.
   if (erreurAliment || !aliment || !aliment.actif) notFound();
+
+  // 14 déc. 2026 : fiche filtrée par un seul problème de santé qui a sa propre page croisement
+  // (vue croisements_indexables) : redirection définitive vers cette page, pour éviter les doublons.
+  if (sp?.probleme && !(sp.niveau || sp.revues || sp.tri || sp.q || (sp.page && sp.page !== '1'))) {
+    const { data: croisement } = await supabase
+      .from('croisements_indexables')
+      .select('probleme_slug')
+      .eq('type', 'aliment')
+      .eq('fiche_id', aliment.id)
+      .eq('probleme_slug', String(sp.probleme))
+      .maybeSingle();
+    if (croisement) permanentRedirect(`/aliments/${slug}/${croisement.probleme_slug}`);
+  }
 
   // Récupère TOUS les articles publiés liés à cet aliment via la table de liaison
   const { data: liaisonsArticles } = await supabase
