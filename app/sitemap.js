@@ -20,8 +20,11 @@ const supabase = createClient(
 // 3 déc. 2026 : retour au seuil de 3 études pour les fiches (aliments, habitudes, nutriments),
 // le même que leur règle de noindex. Les pages /sante gardent le seuil de 1 étude, comme leur page.
 // 8 déc. 2026 : ajout de la page /etudes-importantes, datée du dernier ajout d'étude.
+// 14 déc. 2026 : ajout des pages croisement « fiche + problème de santé » bien fournies
+// (vue Supabase croisements_indexables, seuil fixé dans la vue), datées de la dernière étude de la fiche.
 const SEUIL_ETUDES_FICHES = 3;
 const SEUIL_ETUDES_PROBLEMES = 1;
+const PREFIXES_CROISEMENTS = { aliment: 'aliments', habitude: 'habitudes', nutriment: 'nutriments' };
 
 export default async function sitemap() {
   const baseUrl = 'https://sciencetruths.com';
@@ -39,6 +42,7 @@ export default async function sitemap() {
     { data: etudesSemaine },
     { data: recommandations },
     { data: derniereEtude },
+    { data: croisements },
   ] = await Promise.all([
     supabase.from('aliments').select('id, slug').eq('actif', true).range(0, 3999),
     supabase.from('habitudes_alimentaires').select('id, slug').eq('actif', true).range(0, 999),
@@ -53,6 +57,7 @@ export default async function sitemap() {
     supabase.from('etudes_semaine').select('slug, date_parution').eq('publie', true).range(0, 999),
     supabase.from('recommandations').select('date_verification').eq('publie', true).range(0, 1999),
     supabase.from('etudes').select('created_at').order('created_at', { ascending: false, nullsFirst: false }).limit(1),
+    supabase.from('croisements_indexables').select('type, fiche_id, fiche_slug, probleme_slug').range(0, 4999),
   ]);
 
   const dateParSujet = new Map((dates || []).map((d) => [`${d.type}:${d.sujet_id}`, d.derniere]));
@@ -102,5 +107,12 @@ export default async function sitemap() {
     ...versUrls(aliments, 'aliment', 'aliments'),
     ...versUrls(habitudes, 'habitude', 'habitudes'),
     ...versUrls(nutriments, 'nutriment', 'nutriments'),
+    ...(croisements || []).map((c) => {
+      const derniere = dateParSujet.get(`${c.type}:${c.fiche_id}`);
+      return {
+        url: `${baseUrl}/${PREFIXES_CROISEMENTS[c.type]}/${c.fiche_slug}/${c.probleme_slug}`,
+        ...(derniere ? { lastModified: new Date(derniere) } : {}),
+      };
+    }),
   ];
 }
