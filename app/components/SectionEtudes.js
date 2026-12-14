@@ -6,6 +6,9 @@
 // 13 nov. 2026 : sens de l'effet de chaque étude affichée (vue sens_effectif sur les fiches,
 // etudes_problemes sur les pages de problème), pour les étiquettes de la liste.
 // 26 nov. 2026 : lien retour vers « L'étude de la semaine » au-dessus des études (EtudesSemaineLiees).
+// 14 déc. 2026 : option « problemeFixe » pour les pages croisement fiche + problème (ex. /nutriments/omega-3/depression).
+// Le problème est fixé par l'adresse : pas de menu de problèmes, pas de carte des preuves de la fiche entière,
+// titre compté sur le croisement, liens de filtre sans paramètre « probleme ». Sans cette option, rien ne change.
 import { createClient } from '@supabase/supabase-js';
 import ListeEtudes from './ListeEtudes';
 import CartePreuves from './CartePreuves';
@@ -77,21 +80,25 @@ async function chargerSens(type, sujetId, etudes, problemeFiltre) {
 }
 
 // type : 'aliment', 'habitude', 'nutriment' ou 'probleme' ; chemin : adresse de la fiche (ex. /aliments/curcuma-poudre)
-export default async function SectionEtudes({ type, sujetId, chemin, searchParams }) {
+// problemeFixe : slug du problème d'une page croisement ; cheminFiche : adresse de la fiche (ex. /nutriments/omega-3)
+export default async function SectionEtudes({ type, sujetId, chemin, searchParams, problemeFixe = null, cheminFiche = null }) {
   const parametres = lireParametres(searchParams);
+  if (problemeFixe) parametres.probleme = problemeFixe;
 
   // Problèmes de santé présents dans la fiche (menu de filtre), sauf sur les pages de problème elles-mêmes
   let problemes = [];
-  if (type !== 'probleme') {
+  if (type !== 'probleme' && !problemeFixe) {
     const { data } = await supabase.rpc('problemes_du_sujet', { p_type: type, p_sujet: sujetId });
     problemes = data || [];
   }
-  if (parametres.probleme && !problemes.some((p) => p.slug === parametres.probleme)) parametres.probleme = '';
+  if (!problemeFixe && parametres.probleme && !problemes.some((p) => p.slug === parametres.probleme)) parametres.probleme = '';
 
   // Compteurs avec la recherche et le problème éventuels, et total de la fiche sans filtre (pour le titre).
   const comptes = await chargerComptes(type, sujetId, parametres.q, parametres.probleme);
-  const comptesTotal =
-    parametres.q || parametres.probleme ? await chargerComptes(type, sujetId, null, null) : comptes;
+  // Page croisement : le total est celui du croisement (sans la recherche éventuelle).
+  const comptesTotal = problemeFixe
+    ? parametres.q ? await chargerComptes(type, sujetId, null, problemeFixe) : comptes
+    : parametres.q || parametres.probleme ? await chargerComptes(type, sujetId, null, null) : comptes;
   const totalFiche = Object.values(comptesTotal).reduce((s, n) => s + n, 0);
 
   // Nombre d'études correspondant à la sélection affichée
@@ -122,9 +129,9 @@ export default async function SectionEtudes({ type, sujetId, chemin, searchParam
 
   return (
     <>
-      <EtudesSemaineLiees type={type} chemin={chemin} probleme={parametres.probleme} />
+      <EtudesSemaineLiees type={type} chemin={cheminFiche || chemin} probleme={parametres.probleme} />
       <h2>Études scientifiques ({totalFiche})</h2>
-      {totalFiche > 0 && (
+      {totalFiche > 0 && !problemeFixe && (
         // 27 oct. 2026 : carte des preuves (camembert des niveaux et tableau problèmes × niveaux)
         <CartePreuves type={type} sujetId={sujetId} chemin={chemin} comptes={comptesTotal} />
       )}
@@ -135,10 +142,11 @@ export default async function SectionEtudes({ type, sujetId, chemin, searchParam
           etudes={etudes}
           comptes={comptes}
           totalSelection={totalSelection}
-          parametres={parametres}
+          parametres={problemeFixe ? { ...parametres, probleme: '' } : parametres}
           chemin={chemin}
           problemes={problemes}
           sensParEtude={sensParEtude}
+          problemeExport={problemeFixe || ''}
         />
       )}
     </>
