@@ -6,6 +6,8 @@
 // niveau de preuve et verdict des méta-analyses et essais pour ce croisement précis).
 // Utilisée par app/aliments/[slug]/[probleme], app/habitudes/[slug]/[probleme] et app/nutriments/[slug]/[probleme].
 import Link from 'next/link';
+// 15 déc. 2026 : liens sans préchargement (prefetch={false}) : un onglet resté ouvert préchargeait
+// les pages liées en boucle (des centaines de requêtes par quart d'heure, facturées en CPU Vercel).
 import { notFound, permanentRedirect } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
 import Breadcrumbs from './Breadcrumbs';
@@ -210,7 +212,7 @@ export default async function PageCroisement({ type, params, searchParams }) {
         ]}
       />
 
-      <Link href={cheminFiche} style={{ color: '#555' }}>
+      <Link prefetch={false} href={cheminFiche} style={{ color: '#555' }}>
         ← Toutes les études sur {enMinuscule(fiche.nom)}
       </Link>
 
@@ -236,11 +238,11 @@ export default async function PageCroisement({ type, params, searchParams }) {
       <EtatDesPreuves type={type} fiche={fiche} probleme={probleme} />
 
       <p style={{ fontSize: '14px', margin: '0 0 20px' }}>
-        <Link href={cheminFiche} style={{ color: '#27500A' }}>Toutes les études sur {enMinuscule(fiche.nom)}</Link>
+        <Link prefetch={false} href={cheminFiche} style={{ color: '#27500A' }}>Toutes les études sur {enMinuscule(fiche.nom)}</Link>
         {' · '}
-        <Link href={`/sante/${probleme.slug}`} style={{ color: '#27500A' }}>Toutes les études sur {enMinuscule(probleme.nom)}</Link>
+        <Link prefetch={false} href={`/sante/${probleme.slug}`} style={{ color: '#27500A' }}>Toutes les études sur {enMinuscule(probleme.nom)}</Link>
         {' · '}
-        <Link href={`/veille-scientifique${config.ongletVeille}`} style={{ color: '#27500A' }}>Veille scientifique</Link>
+        <Link prefetch={false} href={`/veille-scientifique${config.ongletVeille}`} style={{ color: '#27500A' }}>Veille scientifique</Link>
       </p>
 
       <SuivreSujet type={type} sujetId={fiche.id} nom={fiche.nom} />
