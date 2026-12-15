@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+// 15 déc. 2026 : liens sans préchargement (prefetch={false}) : un onglet resté ouvert préchargeait
+// les pages liées en boucle (des centaines de requêtes par quart d'heure, facturées en CPU Vercel).
 import { niveauHas } from '../../lib/niveauHas';
 
 // Liste des études d'une fiche (21 oct. 2026 : pagination côté serveur).
@@ -602,7 +604,7 @@ export default function ListeEtudes({ etudes, comptes, totalSelection, parametre
           Rechercher
         </button>
         {q ? (
-          <Link href={construireLien(chemin, parametres, { q: '', page: 1 })} style={{ alignSelf: 'center', fontSize: '13px', color: '#555' }}>
+          <Link prefetch={false} href={construireLien(chemin, parametres, { q: '', page: 1 })} style={{ alignSelf: 'center', fontSize: '13px', color: '#555' }}>
             Effacer la recherche
           </Link>
         ) : null}
@@ -645,7 +647,7 @@ export default function ListeEtudes({ etudes, comptes, totalSelection, parametre
           <a href="/niveaux-de-preuve" style={{ color: '#555' }}>Comprendre les niveaux</a>
         </p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-          <Link
+          <Link prefetch={false}
             href={construireLien(chemin, parametres, { niveau: null, page: 1 })}
             aria-current={!niveau ? 'true' : undefined}
             style={{
@@ -660,7 +662,7 @@ export default function ListeEtudes({ etudes, comptes, totalSelection, parametre
           </Link>
           {[1, 2, 3, 4, 5].map((n) =>
             (comptes[n] || 0) > 0 ? (
-              <Link
+              <Link prefetch={false}
                 key={n}
                 href={construireLien(chemin, parametres, { niveau: niveau === n ? null : n, page: 1 })}
                 aria-current={niveau === n ? 'true' : undefined}
@@ -698,7 +700,7 @@ export default function ListeEtudes({ etudes, comptes, totalSelection, parametre
             {tri === option.cle ? (
               <strong>{option.libelle}</strong>
             ) : (
-              <Link href={construireLien(chemin, parametres, { tri: option.cle, page: 1 })} style={{ color: '#555' }}>
+              <Link prefetch={false} href={construireLien(chemin, parametres, { tri: option.cle, page: 1 })} style={{ color: '#555' }}>
                 {option.libelle}
               </Link>
             )}
@@ -731,7 +733,7 @@ export default function ListeEtudes({ etudes, comptes, totalSelection, parametre
       {nbPages > 1 && (
         <nav aria-label="Pages de résultats" style={{ margin: '8px 0 24px' }}>
           {page > 1 && (
-            <Link href={construireLien(chemin, parametres, { page: page - 1 })} style={styleLienPage} aria-label="Page précédente">‹</Link>
+            <Link prefetch={false} href={construireLien(chemin, parametres, { page: page - 1 })} style={styleLienPage} aria-label="Page précédente">‹</Link>
           )}
           {numerosDePage(page, nbPages).map((n, i) =>
             n === '…' ? (
@@ -739,11 +741,11 @@ export default function ListeEtudes({ etudes, comptes, totalSelection, parametre
             ) : n === page ? (
               <span key={n} aria-current="page" style={{ ...styleLienPage, backgroundColor: '#27500A', color: '#fff', borderColor: '#27500A' }}>{n}</span>
             ) : (
-              <Link key={n} href={construireLien(chemin, parametres, { page: n })} style={styleLienPage}>{n}</Link>
+              <Link prefetch={false} key={n} href={construireLien(chemin, parametres, { page: n })} style={styleLienPage}>{n}</Link>
             )
           )}
           {page < nbPages && (
-            <Link href={construireLien(chemin, parametres, { page: page + 1 })} style={styleLienPage} aria-label="Page suivante">›</Link>
+            <Link prefetch={false} href={construireLien(chemin, parametres, { page: page + 1 })} style={styleLienPage} aria-label="Page suivante">›</Link>
           )}
           <p style={{ fontSize: '13px', color: '#6B6E63', margin: '4px 0 0' }}>
             Page {page} sur {nbPages} · {totalSelection} étude{totalSelection > 1 ? 's' : ''}
@@ -753,7 +755,7 @@ export default function ListeEtudes({ etudes, comptes, totalSelection, parametre
 
       {boutonRevuesVisible && (
         <div style={{ marginTop: '8px', marginBottom: '24px' }}>
-          <Link
+          <Link prefetch={false}
             href={construireLien(chemin, parametres, { revues: !revues, page: 1 })}
             style={{
               display: 'inline-block',
