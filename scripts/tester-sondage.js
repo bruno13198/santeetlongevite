@@ -15,14 +15,22 @@ const { createClient } = require('@supabase/supabase-js');
 
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 
-const MODELE = 'claude-haiku-4-5-20251001';
+// 15 déc. 2026 : modèle choisi au lancement (variable MODELE du workflow), pour comparer Haiku 4.5 et Haiku 5.5
+// avec exactement le même prompt. Par défaut : Haiku 4.5, le modèle de production.
+const MODELE = process.env.MODELE || 'claude-haiku-4-5-20251001';
+// Prix par million de jetons avec l'API Batches (moitié du prix normal).
+// Haiku 5.5 : 0,10 $ / 0,50 $ au prix normal pour les requêtes de moins de 100 000 jetons.
+const PRIX_PAR_MODELE = {
+  'claude-haiku-4-5-20251001': { entree: 0.5, sortie: 2.5 },
+  'claude-haiku-5-5': { entree: 0.05, sortie: 0.25 },
+};
 const URL_BATCHES = 'https://api.anthropic.com/v1/messages/batches';
 const ATTENTE_MAX_LOT_MIN = 120;
 const INTERVALLE_SONDAGE_MS = 30000;
 const DELAI_MAX_MS = 60000;
 const SENS_AUTORISES = ['favorable', 'nul', 'defavorable', 'mitige', 'sans_objet'];
-const PRIX_ENTREE_PAR_MILLION = 0.5;
-const PRIX_SORTIE_PAR_MILLION = 2.5;
+const PRIX_ENTREE_PAR_MILLION = (PRIX_PAR_MODELE[MODELE] || PRIX_PAR_MODELE['claude-haiku-4-5-20251001']).entree;
+const PRIX_SORTIE_PAR_MILLION = (PRIX_PAR_MODELE[MODELE] || PRIX_PAR_MODELE['claude-haiku-4-5-20251001']).sortie;
 const LETTRES = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const MAX_PROBLEMES_PAR_ETUDE = 3;
 // 25 nov. 2026 (version 2) : le classement n'est testé que si TESTER_CLASSEMENT vaut 'true'.
@@ -268,7 +276,7 @@ async function lire(requete, description) {
 }
 
 async function main() {
-  console.log(`Test des prompts améliorés sur les cas de ${TABLE_TEST}. Rien ne sera enregistré.\n`);
+  console.log(`Test des prompts améliorés sur les cas de ${TABLE_TEST}, modèle ${MODELE}. Rien ne sera enregistré.\n`);
 
   // 1. Les cas du sondage
   const cas = await lire(
