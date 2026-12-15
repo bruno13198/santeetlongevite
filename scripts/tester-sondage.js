@@ -134,6 +134,9 @@ async function executerLotClaude(requetes, libelle) {
       resultats.set(objet.custom_id, { ok: false, erreur: resultat.error?.error?.message || resultat.type || 'inconnu' });
     }
   }
+  // 15 déc. 2026 : affiche les messages d'erreur distincts renvoyés par l'API (au plus 3).
+  const erreurs = [...new Set([...resultats.values()].filter((v) => !v.ok).map((v) => v.erreur))];
+  for (const message of erreurs.slice(0, 3)) console.log(`  [${libelle}] erreur de l'API : ${message}`);
   return resultats;
 }
 
