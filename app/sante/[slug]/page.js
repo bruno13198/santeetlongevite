@@ -3,6 +3,8 @@
 // seuls les domaines actifs sont affichés. Dans l'onglet Nutrition : les sujets les plus étudiés
 // pour ce problème, puis toutes les études (pagination côté serveur, comme les fiches).
 import Link from 'next/link';
+// 15 déc. 2026 : liens sans préchargement (prefetch={false}) : un onglet resté ouvert préchargeait
+// les pages liées en boucle (des centaines de requêtes par quart d'heure, facturées en CPU Vercel).
 import { notFound } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
 import Breadcrumbs from '../../components/Breadcrumbs';
@@ -11,7 +13,9 @@ import SectionEtudes from '../../components/SectionEtudes';
 import SuivreSujet from '../../components/SuivreSujet';
 import { VERDICTS, calculerVerdict } from '../../../lib/verdicts'
 
-export const revalidate = 60;
+// 15 déc. 2026 : régénération au plus une fois par heure (au lieu d'une minute) : les données ne changent
+// qu'au run du lundi ou lors d'une correction, et cela réduit fortement la consommation Vercel (offre gratuite).
+export const revalidate = 3600;
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -131,7 +135,7 @@ export default async function PageProbleme({ params, searchParams }) {
         ]}
       />
 
-      <Link href="/sante" style={{ color: '#555' }}>← Tous les problèmes de santé</Link>
+      <Link prefetch={false} href="/sante" style={{ color: '#555' }}>← Tous les problèmes de santé</Link>
 
       <h1 style={{ marginTop: '16px' }}>{probleme.nom}</h1>
             <p style={{ color: '#6B6E63', marginTop: '-8px' }}>{probleme.famille}</p>
@@ -181,7 +185,7 @@ export default async function PageProbleme({ params, searchParams }) {
               const v = verdict ? VERDICTS[verdict.cle] : null;
               return (
                 <li key={`${s.type}-${s.slug}`} style={{ padding: '6px 0', borderBottom: '1px solid #f0f0f0' }}>
-                  <Link
+                  <Link prefetch={false}
                     href={
                       aSaPage.has(`${s.type}:${s.slug}`)
                         ? `${PREFIXES[s.type]}/${s.slug}/${slug}`
