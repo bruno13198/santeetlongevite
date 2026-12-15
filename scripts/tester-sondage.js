@@ -93,7 +93,13 @@ async function executerLotClaude(requetes, libelle) {
     body: JSON.stringify({
       requests: requetes.map((r) => ({
         custom_id: r.id,
-        params: { model: MODELE, max_tokens: r.maxTokens, temperature: 0, messages: [{ role: 'user', content: r.prompt }] },
+        // 15 déc. 2026 : Haiku 5.5 refuse le paramètre « temperature » (obsolète pour ce modèle) ; on ne l'envoie qu'aux anciens modèles.
+        params: {
+          model: MODELE,
+          max_tokens: r.maxTokens,
+          ...(MODELE.startsWith('claude-haiku-4') ? { temperature: 0 } : {}),
+          messages: [{ role: 'user', content: r.prompt }],
+        },
       })),
     }),
   });
