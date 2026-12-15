@@ -8,6 +8,14 @@ on:
         description: 'Table des cas à tester (test_sondage ou test_sondage2)'
         required: false
         default: 'test_sondage2'
+      modele:
+        description: 'Modèle Claude à tester (15 déc. 2026 : comparaison Haiku 4.5 / Haiku 5.5)'
+        required: true
+        type: choice
+        default: 'claude-haiku-4-5-20251001'
+        options:
+          - 'claude-haiku-4-5-20251001'
+          - 'claude-haiku-5-5'
 permissions:
   contents: read
 jobs:
@@ -29,4 +37,5 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           TABLE_TEST: ${{ github.event.inputs.table || 'test_sondage2' }}
+          MODELE: ${{ github.event.inputs.modele || 'claude-haiku-4-5-20251001' }}
         run: node scripts/tester-sondage.js
