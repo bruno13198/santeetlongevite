@@ -1,0 +1,37 @@
+name: Test du tri Haiku (4.5 contre 5.5)
+# 15 déc. 2026 : compare le tri rapide de la veille avec Haiku 4.5 (production) et Haiku 5.5,
+# même prompt. Affiche les résultats ; n'enregistre rien.
+on:
+  workflow_dispatch:
+    inputs:
+      taille_a:
+        description: 'Nombre d études acceptées à tester (groupe A)'
+        required: false
+        default: '200'
+      taille_b:
+        description: 'Nombre de rejets [Haiku] à tester (groupe B)'
+        required: false
+        default: '200'
+permissions:
+  contents: read
+jobs:
+  tester:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Installer les dépendances
+        run: npm install @supabase/supabase-js@2.45.0 --no-save
+      - name: Lancer le test
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TAILLE_A: ${{ github.event.inputs.taille_a || '200' }}
+          TAILLE_B: ${{ github.event.inputs.taille_b || '200' }}
+        run: node scripts/tester-tri.js
