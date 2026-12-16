@@ -1,4 +1,6 @@
-// Test de l'analyse (16 déc. 2026) : Haiku 4.5 et Haiku 5.5 à la place de Sonnet, mêmes prompts.
+// Test de l'analyse (16 déc. 2026) : Haiku 5.5 à la place de Sonnet, mêmes prompts.
+// Version élargie : Haiku 5.5 seul (Haiku 4.5 écarté au premier test), avec plus de place
+// pour répondre (le modèle réfléchit avant d'écrire : 8000 jetons pour l'analyse, 4000 pour le niveau).
 // Les prompts promptAnalyse et promptClassement et leurs lectures sont copiés À L'IDENTIQUE
 // de scripts/import-etudes.js. Deux groupes d'études liées à une fiche aliment :
 //   A. études ACCEPTÉES (déjà en base, résumées et classées par Sonnet) : le modèle doit les accepter,
@@ -13,10 +15,9 @@ const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SER
 
 // Prix en dollars par million de jetons, API Batch (moitié prix).
 const MODELES = [
-  { id: 'claude-haiku-4-5-20251001', nom: 'Haiku 4.5', entree: 0.5, sortie: 2.5 },
   { id: 'claude-haiku-5-5', nom: 'Haiku 5.5', entree: 0.05, sortie: 0.25 },
 ];
-const TAILLE_A = parseInt(process.env.TAILLE_A || '20', 10);
+const TAILLE_A = parseInt(process.env.TAILLE_A || '60', 10);
 const TAILLE_B = parseInt(process.env.TAILLE_B || '20', 10);
 const URL_BATCHES = 'https://api.anthropic.com/v1/messages/batches';
 
@@ -336,7 +337,7 @@ async function groupeB() {
 }
 
 async function main() {
-  console.log('Test de l\'analyse : Haiku 4.5 et Haiku 5.5 à la place de Sonnet, mêmes prompts que la production. Rien ne sera enregistré.\n');
+  console.log('Test de l\'analyse : Haiku 5.5 à la place de Sonnet, mêmes prompts que la production. Rien ne sera enregistré.\n');
   const A = await groupeA();
   const B = await groupeB();
   console.log(`Groupe A (acceptées par Sonnet) : ${A.length} cas. Groupe B (rejetées par Sonnet) : ${B.length} cas.\n`);
@@ -347,8 +348,8 @@ async function main() {
 
   for (const m of MODELES) {
     const requetes = [
-      ...[...A, ...B].map((c) => ({ id: `ana-${c.id}`, maxTokens: 3000, prompt: promptAnalyse(c.titre, c.resume, c.aliment) })),
-      ...A.map((c) => ({ id: `pre-${c.id}`, maxTokens: 1500, prompt: promptClassement(c.titre, c.resume) })),
+      ...[...A, ...B].map((c) => ({ id: `ana-${c.id}`, maxTokens: 8000, prompt: promptAnalyse(c.titre, c.resume, c.aliment) })),
+      ...A.map((c) => ({ id: `pre-${c.id}`, maxTokens: 4000, prompt: promptClassement(c.titre, c.resume) })),
     ];
     const { resultats, jetons } = await lot(m, requetes);
     const analyses = new Map();
