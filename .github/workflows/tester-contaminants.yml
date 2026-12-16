@@ -1,0 +1,44 @@
+name: Test ciblé contaminants et additifs (Haiku 5.5)
+# 16 déc. 2026 : tri et analyse par Haiku 5.5, avec la règle d'exposition, sur les fiches
+# de contaminants et d'additifs. N'enregistre rien en base.
+on:
+  workflow_dispatch:
+    inputs:
+      taille_a:
+        description: 'Nombre d études acceptées à tester (groupe A)'
+        required: false
+        default: '40'
+      taille_b:
+        description: 'Nombre d études rejetées par Sonnet à tester (groupe B)'
+        required: false
+        default: '20'
+permissions:
+  contents: read
+jobs:
+  tester:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Installer les dépendances
+        run: npm install @supabase/supabase-js@2.45.0 --no-save
+      - name: Lancer le test
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TAILLE_A: ${{ github.event.inputs.taille_a || '40' }}
+          TAILLE_B: ${{ github.event.inputs.taille_b || '20' }}
+        run: node scripts/tester-contaminants.js
+      - name: Déposer le rapport
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-contaminants
+          path: rapport-contaminants.txt
+          if-no-files-found: warn
