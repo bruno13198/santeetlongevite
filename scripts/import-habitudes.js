@@ -1,3 +1,6 @@
+// 16 déc. 2026 : tous les appels Claude passent par Haiku 5.5 (voir MODELE_TRI et MODELE_ANALYSE) ;
+// les mentions de Sonnet plus bas décrivent l'organisation historique, inchangée.
+//
 // Script d'automatisation : récupère des études sur Europe PMC pour les habitudes
 // alimentaires (régimes, patterns), les trie, génère 2 résumés en français via l'API Claude,
 // classe leur niveau de preuve, et enregistre tout dans Supabase.
@@ -80,8 +83,13 @@ const DESIGNS_SYNTHESES = [
 // Attente maximale par lot Claude (en minutes). Un job GitHub Actions est limité à 6 h.
 const ATTENTE_MAX_LOT_MIN = parseInt(process.env.ATTENTE_MAX_LOT_MIN || '120', 10);
 
-const MODELE_TRI = 'claude-haiku-4-5-20251001';
-const MODELE_ANALYSE = 'claude-sonnet-5';
+// 16 déc. 2026 : Haiku 5.5 pour le tri, l'analyse et le niveau de preuve (au lieu de Haiku 4.5
+// et de Sonnet 5), après des tests comparatifs sur environ 600 études avec les mêmes prompts :
+// qualité équivalente, coût environ 8 fois plus faible. Haiku 5.5 réfléchit avant de répondre :
+// les limites de jetons sont relevées (tri 2000, analyse 8000, niveau de preuve 4000) pour que
+// ses réponses ne soient pas coupées. Ne jamais envoyer de paramètre temperature (refusé par ce modèle).
+const MODELE_TRI = 'claude-haiku-5-5';
+const MODELE_ANALYSE = 'claude-haiku-5-5';
 const DELAI_MAX_MS = 60000; // délai maximal pour chaque appel réseau
 const URL_EUROPEPMC_POST = 'https://www.ebi.ac.uk/europepmc/webservices/rest/searchPOST';
 const URL_BATCHES = 'https://api.anthropic.com/v1/messages/batches';
@@ -954,7 +962,7 @@ async function main() {
       aTrier.map((c) => ({
         cle: `tri-${c.cle}`,
         modele: MODELE_TRI,
-        maxTokens: 200,
+        maxTokens: 2000,
         prompt: promptTri(c.etude.title, c.etude.abstractText, c.habitude.nom),
       })),
       interpreterTri,
@@ -984,16 +992,16 @@ async function main() {
     }
 
     if (aAnalyser.length > 0) {
-      console.log(`\n##### Vague ${vague} : analyse Sonnet de ${aAnalyser.length} étude(s) #####`);
+      console.log(`\n##### Vague ${vague} : analyse de ${aAnalyser.length} étude(s) #####`);
       const analyses = await executerAvecReprises(
         aAnalyser.map((c) => ({
           cle: `ana-${c.cle}`,
           modele: MODELE_ANALYSE,
-          maxTokens: 3000, // 30 nov. 2026 : 1500 coupait les réponses avec chiffres complets (IC, p)
+          maxTokens: 8000,
           prompt: promptAnalyse(c.etude.title, c.etude.abstractText, c.habitude.nom),
         })),
         interpreterAnalyse,
-        `Analyse Sonnet v${vague}`
+        `Analyse v${vague}`
       );
       totalAnalyses += aAnalyser.length;
 
@@ -1040,7 +1048,7 @@ async function main() {
       e.analysesVague = [];
       if (!e.termine && e.analyses >= e.quotas.analyses) {
         e.termine = true;
-        console.log(`  - ${e.habitude.slug} : quota de ${e.quotas.analyses} analyses Sonnet atteint.`);
+        console.log(`  - ${e.habitude.slug} : quota de ${e.quotas.analyses} analyses atteint.`);
       }
     }
   }
@@ -1049,7 +1057,7 @@ async function main() {
   if (inacheves.length > 0) {
     console.log(`\n⚠️ Nombre maximal de vagues (${MAX_VAGUES}) atteint, études non examinées pour : ${inacheves.map((e) => e.habitude.slug).join(', ')}`);
   }
-  console.log(`\n${totalTries} étude(s) triée(s) par Haiku (${rejetsHaiku} écartée(s)), ${totalAnalyses} analysée(s) par Sonnet (${rejetsSonnet} écartée(s)), ${liaisons} liaison(s), ${nouvellesAcceptees.length} nouvelle(s) étude(s) acceptée(s).`);
+  console.log(`\n${totalTries} étude(s) triée(s) par Haiku (${rejetsHaiku} écartée(s)), ${totalAnalyses} analysée(s) (${rejetsSonnet} écartée(s)), ${liaisons} liaison(s), ${nouvellesAcceptees.length} nouvelle(s) étude(s) acceptée(s).`);
 
   // ===== Niveau de preuve (un lot, une requête par étude) puis enregistrement =====
   console.log('\n##### Niveau de preuve et enregistrement #####');
@@ -1061,7 +1069,7 @@ async function main() {
     [...etudesAClasser.values()].map((c) => ({
       cle: `pre-${c.cle}`,
       modele: MODELE_ANALYSE,
-      maxTokens: 1500,
+      maxTokens: 4000,
       prompt: promptClassement(c.etude.title, c.etude.abstractText),
     })),
     interpreterClassement,
@@ -1156,7 +1164,7 @@ async function main() {
 
   // ===== Bilan =====
   console.log('\n##### Bilan #####');
-  console.log(`Triés Haiku : ${totalTries} | écartés Haiku : ${rejetsHaiku} | analysés Sonnet : ${totalAnalyses} | écartés Sonnet : ${rejetsSonnet} | liaisons : ${liaisons} | nouvelles études ajoutées : ${ajoutees}`);
+  console.log(`Triés Haiku : ${totalTries} | écartés Haiku : ${rejetsHaiku} | analysés : ${totalAnalyses} | écartés à l'analyse : ${rejetsSonnet} | liaisons : ${liaisons} | nouvelles études ajoutées : ${ajoutees}`);
 
   if (tousLesEchecs.length > 0) {
     console.log(`\n⚠️ ${tousLesEchecs.length} habitude(s) toujours en échec de recherche. À relancer via slugs_cibles :`);
