@@ -1,0 +1,44 @@
+name: Test habitudes et nutriments (Haiku 5.5)
+# 16 déc. 2026 : tri, analyse et niveau de preuve par Haiku 5.5, avec les prompts de
+# import-habitudes.js et import-nutriments.js. N'enregistre rien en base.
+on:
+  workflow_dispatch:
+    inputs:
+      taille_a:
+        description: 'Études acceptées à tester, par veille (groupe A)'
+        required: false
+        default: '25'
+      taille_b:
+        description: 'Études rejetées par Sonnet à tester, par veille (groupe B)'
+        required: false
+        default: '15'
+permissions:
+  contents: read
+jobs:
+  tester:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Installer les dépendances
+        run: npm install @supabase/supabase-js@2.45.0 --no-save
+      - name: Lancer le test
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TAILLE_A: ${{ github.event.inputs.taille_a || '25' }}
+          TAILLE_B: ${{ github.event.inputs.taille_b || '15' }}
+        run: node scripts/tester-habitudes-nutriments.js
+      - name: Déposer le rapport
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-habitudes-nutriments
+          path: rapport-habitudes-nutriments.txt
+          if-no-files-found: warn
