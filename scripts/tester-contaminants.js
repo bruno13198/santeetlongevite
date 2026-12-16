@@ -37,14 +37,18 @@ const MENTION_ALIMENTATION = "l'alimentation, le régime alimentaire, un aliment
 function regleExpositionTri(categorie) {
   if (!CATEGORIES_EXPOSITION.includes(categorie)) return '';
   return `
-Cette fiche porte sur un contaminant, un additif ou un agent infectieux : une étude qui mesure l'exposition de personnes à cette substance (y compris par un dosage dans le sang, l'urine, les cheveux ou le lait maternel) ou une infection chez l'humain, et dont le résumé mentionne ${MENTION_ALIMENTATION}, n'entre dans aucun des cas ci-dessus : réponds "true".
+Cette fiche porte sur un contaminant, un additif ou un agent infectieux. N'entre dans aucun des cas ci-dessus, et appelle donc la réponse "true" :
+- si la fiche porte sur un agent infectieux (bactérie, virus, parasite) ou sur la maladie qu'il provoque : toute étude sur cette infection chez l'humain, même si le résumé ne mentionne aucun aliment ;
+- si la fiche porte sur une substance chimique ou un additif : une étude qui mesure l'exposition de personnes à cette substance (y compris par un dosage dans le sang, l'urine, les cheveux ou le lait maternel) et dont le résumé mentionne ${MENTION_ALIMENTATION}.
 `;
 }
 
 function regleExpositionAnalyse(categorie, nomAliment) {
   if (!CATEGORIES_EXPOSITION.includes(categorie)) return '';
   return `
-- EXCEPTION propre à cette fiche, qui porte sur un contaminant, un additif ou un agent infectieux : l'étude EST pertinente si elle porte sur l'exposition de personnes à « ${nomAliment} » ou sur l'infection correspondante chez l'humain, et si le résumé mentionne ${MENTION_ALIMENTATION}, même en passant. Une mesure de l'exposition dans le corps (sang, urine, cheveux, lait maternel…) suffit alors, même sans effet de santé mesuré. Cette exception l'emporte sur toutes les autres règles de cette étape. Elle ne s'applique pas si le résumé ne mentionne jamais ${MENTION_ALIMENTATION}.`;
+- EXCEPTION propre à cette fiche, qui porte sur un contaminant, un additif ou un agent infectieux. Elle l'emporte sur toutes les autres règles de cette étape :
+  • si « ${nomAliment} » est un agent infectieux (bactérie, virus, parasite) ou la maladie qu'il provoque : l'étude EST pertinente dès qu'elle porte sur cette infection chez l'humain (cas, épidémie, fréquence, diagnostic, traitement, sources de contamination), même si le résumé ne mentionne aucun aliment ;
+  • si « ${nomAliment} » est une substance chimique ou un additif : l'étude EST pertinente si elle porte sur l'exposition de personnes à cette substance et si le résumé mentionne ${MENTION_ALIMENTATION}, même en passant. Une mesure de l'exposition dans le corps (sang, urine, cheveux, lait maternel…) suffit alors, même sans effet de santé mesuré. Elle n'est pas pertinente si le résumé ne mentionne jamais ${MENTION_ALIMENTATION}.`;
 }
 
 function promptTri(titreOriginal, abstractOriginal, nomAliment, categorie) {
