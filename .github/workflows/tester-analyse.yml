@@ -1,13 +1,13 @@
-name: Test de l'analyse (Sonnet contre Haiku)
+name: Test de l'analyse (Sonnet contre Haiku 5.5)
 # 16 déc. 2026 : refait l'analyse et le niveau de preuve d'études déjà traitées par Sonnet,
-# avec Haiku 4.5 et Haiku 5.5, mêmes prompts. N'enregistre rien en base.
+# avec Haiku 5.5, mêmes prompts. N'enregistre rien en base.
 on:
   workflow_dispatch:
     inputs:
       taille_a:
         description: 'Nombre d études acceptées à tester (groupe A)'
         required: false
-        default: '20'
+        default: '60'
       taille_b:
         description: 'Nombre d études rejetées par Sonnet à tester (groupe B)'
         required: false
@@ -32,7 +32,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          TAILLE_A: ${{ github.event.inputs.taille_a || '20' }}
+          TAILLE_A: ${{ github.event.inputs.taille_a || '60' }}
           TAILLE_B: ${{ github.event.inputs.taille_b || '20' }}
         run: node scripts/tester-analyse.js
       - name: Déposer le rapport
