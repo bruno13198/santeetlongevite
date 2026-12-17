@@ -10,6 +10,16 @@ const SECTIONS_EN_CACHE = ['aliments', 'nutriments', 'habitudes', 'sante'];
 const nextConfig = {
   async redirects() {
     return [
+            {
+        source: '/articles/le-chou-que-dit-vraiment-la-science',
+        destination: '/articles/le-chou-etudes',
+        permanent: true,
+      },
+      {
+        source: '/articles/la-sardine-que-dit-vraiment-la-science',
+        destination: '/articles/la-sardine-benefices-poisson',
+        permanent: true,
+      },
       {
         source: '/:path*',
         has: [
