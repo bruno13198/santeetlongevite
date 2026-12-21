@@ -9,6 +9,9 @@
 //    calculé à partir du sens de l'effet de chaque étude (fonction SQL verdicts_sujet). Étiquette sans
 //    fond coloré, pour ne pas se confondre avec les couleurs des niveaux de preuve.
 import Link from 'next/link';
+// 21 déc. 2026 : liens sans préchargement (prefetch={false}). Le tableau contient jusqu'à 85 liens vers des
+// versions filtrées de la fiche, calculées en direct : préchargés, ils déclenchaient autant de calculs
+// et de requêtes à la base à chaque fiche ouverte, sans aucun clic du lecteur.
 import { createClient } from '@supabase/supabase-js';
 
 const supabase = createClient(
@@ -117,6 +120,7 @@ function Camembert({ comptes, chemin }) {
             <li key={n}>
               {/* 8 nov. 2026 : chaque ligne de la légende filtre la liste sur ce niveau */}
               <Link
+                prefetch={false}
                 href={`${chemin}?niveau=${n}#etudes`}
                 title={`Afficher les ${comptes[n]} études de niveau ${n}`}
                 style={{ color: '#222', textDecoration: 'underline', textDecorationColor: '#ccc', textUnderlineOffset: '3px' }}
@@ -164,6 +168,7 @@ function LigneProbleme({ ligne, chemin }) {
       <th scope="row" style={{ textAlign: 'left', fontWeight: 'normal', padding: '6px 8px', borderBottom: '1px solid #f0f0f0', verticalAlign: 'top' }}>
         {/* 8 nov. 2026 : le nom filtre la fiche sur ce problème ; la flèche mène à la page du problème de santé */}
         <Link
+                prefetch={false}
           href={`${chemin}?probleme=${ligne.slug}#etudes`}
           title={`Afficher les ${ligne.total} études de cette fiche sur ${ligne.nom.toLowerCase()}`}
           style={{ color: '#27500A' }}
@@ -171,6 +176,7 @@ function LigneProbleme({ ligne, chemin }) {
           {ligne.nom}
         </Link>
         <Link
+                prefetch={false}
           href={`/sante/${ligne.slug}`}
           title={`Toutes les études du site sur ${ligne.nom.toLowerCase()}`}
           aria-label={`Toutes les études du site sur ${ligne.nom.toLowerCase()}`}
@@ -182,6 +188,7 @@ function LigneProbleme({ ligne, chemin }) {
       </th>
       <td style={{ textAlign: 'center', padding: '6px 4px', borderBottom: '1px solid #f0f0f0', verticalAlign: 'top' }}>
         <Link
+                prefetch={false}
           href={`${chemin}?probleme=${ligne.slug}#etudes`}
           title={`Afficher les ${ligne.total} études de cette fiche sur ${ligne.nom.toLowerCase()}`}
           style={{ display: 'inline-block', minWidth: '28px', padding: '2px 6px', borderRadius: '10px', border: '1px solid #ccc', color: '#333', fontWeight: 'bold', fontSize: '13px', textDecoration: 'none' }}
@@ -195,6 +202,7 @@ function LigneProbleme({ ligne, chemin }) {
           <td key={n} style={{ textAlign: 'center', padding: '6px 4px', borderBottom: '1px solid #f0f0f0', verticalAlign: 'top' }}>
             {nb > 0 ? (
               <Link
+                prefetch={false}
                 href={`${chemin}?probleme=${ligne.slug}&niveau=${n}#etudes`}
                 title={`${nb} étude${nb > 1 ? 's' : ''} de niveau ${n} sur ${ligne.nom.toLowerCase()}`}
                 style={{
