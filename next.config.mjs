@@ -7,19 +7,13 @@ const FILTRES = ['niveau', 'revues', 'tri', 'q', 'page', 'probleme'].map((key) =
 // Sections dont la version sans filtre est servie depuis le cache (17 nov. 2026 : toutes les fiches).
 const SECTIONS_EN_CACHE = ['aliments', 'nutriments', 'habitudes', 'sante'];
 
+// 21 déc. 2026 : sections dont les pages croisement « fiche + problème » sans filtre sont aussi servies
+// depuis le cache (ex. /nutriments/omega-3-epa-dha/depression). Pas de croisement pour « sante ».
+const CROISEMENTS_EN_CACHE = ['aliments', 'nutriments', 'habitudes'];
+
 const nextConfig = {
   async redirects() {
     return [
-            {
-        source: '/articles/le-chou-que-dit-vraiment-la-science',
-        destination: '/articles/le-chou-etudes',
-        permanent: true,
-      },
-      {
-        source: '/articles/la-sardine-que-dit-vraiment-la-science',
-        destination: '/articles/la-sardine-benefices-poisson',
-        permanent: true,
-      },
       {
         source: '/:path*',
         has: [
@@ -59,13 +53,21 @@ const nextConfig = {
 
   // 16 nov. 2026 : les fiches sans filtre sont servies depuis leur copie en cache (même adresse
   // pour le visiteur), pour ne plus recalculer la page à chaque visite.
+  // 21 déc. 2026 : même chose pour les pages croisement « fiche + problème de santé ».
   async rewrites() {
     return {
-      beforeFiles: SECTIONS_EN_CACHE.map((section) => ({
-        source: `/${section}/:slug`,
-        missing: FILTRES,
-        destination: `/cache/${section}/:slug`,
-      })),
+      beforeFiles: [
+        ...SECTIONS_EN_CACHE.map((section) => ({
+          source: `/${section}/:slug`,
+          missing: FILTRES,
+          destination: `/cache/${section}/:slug`,
+        })),
+        ...CROISEMENTS_EN_CACHE.map((section) => ({
+          source: `/${section}/:slug/:probleme`,
+          missing: FILTRES,
+          destination: `/cache/${section}/:slug/:probleme`,
+        })),
+      ],
     };
   },
 };
