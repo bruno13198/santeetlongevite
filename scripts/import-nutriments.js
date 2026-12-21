@@ -598,6 +598,7 @@ function interpreterTri(texte) {
   return { pertinent: true };
 }
 
+// 21 déc. 2026 : règle ajoutée contre les informations absentes du résumé original (ex. transmission de la cysticercose).
 function promptAnalyse(titreOriginal, abstractOriginal, nutriment) {
   return `Tu es un rédacteur scientifique qui vulgarise des études de nutrition/santé pour un site grand public francophone.
 
@@ -656,6 +657,7 @@ Règles importantes :
 - Préciser s'il s'agit d'un apport par l'alimentation, d'un complément ou d'un extrait, et la dose quand elle est indiquée
 - Rester factuel, ne pas exagérer les conclusions
 - Reprendre les chiffres exactement tels qu’ils figurent dans le résumé original (effectifs, durées, doses, pourcentages, risques relatifs…), sans arrondir ni approximer (jamais « environ », « près de », « un tiers ») ; ne jamais inventer un chiffre absent du résumé.
+- Ne jamais ajouter d’information absente du résumé original : ni mode de transmission, ni source alimentaire, ni forme du produit (jus, gélule…), ni dose, ni contexte tiré de connaissances générales. Pour expliquer un terme technique, s’en tenir à sa définition, sans rien affirmer sur ses causes ou sa transmission.
 - Dans le résumé simplifié, exprimer ces chiffres exacts en mots simples (par exemple « 18 % de risque en moins » pour un risque relatif de 0,82), sans intervalle de confiance ni valeur p.
 - Dans le résumé reformulé, donner les chiffres complets (risque relatif ou différence, intervalle de confiance, valeur p) quand ils figurent dans le résumé original.
 - Varier le style et la structure des phrases
