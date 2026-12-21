@@ -4,6 +4,7 @@
 // Appelé chaque lundi par la veille juste avant les alertes, et utilisable à la main après une
 // correction en base. La clé est la variable d'environnement CLE_RAFRAICHISSEMENT (Vercel).
 // 17 nov. 2026 : nutriments, régimes et pages santé ajoutés.
+// 21 déc. 2026 : pages croisement « fiche + problème de santé » ajoutées (aliments, nutriments, habitudes).
 import { revalidatePath } from 'next/cache';
 
 export const dynamic = 'force-dynamic';
@@ -13,6 +14,9 @@ const SECTIONS_EN_CACHE = [
   '/cache/nutriments/[slug]',
   '/cache/habitudes/[slug]',
   '/cache/sante/[slug]',
+  '/cache/aliments/[slug]/[probleme]',
+  '/cache/nutriments/[slug]/[probleme]',
+  '/cache/habitudes/[slug]/[probleme]',
 ];
 
 export async function GET(request) {
