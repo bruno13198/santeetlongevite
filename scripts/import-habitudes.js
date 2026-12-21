@@ -664,6 +664,8 @@ const DESIGNS_AUTORISES = [
   "Méta-analyse d'études observationnelles",
   "Revue systématique d'études observationnelles",
   "Revue parapluie d'études observationnelles",
+  // 21 déc. 2026 : les revues de portée (scoping reviews) ont leur propre libellé, niveau 4.
+  'Revue de portée',
   'Étude de cohorte prospective',
   'Étude de cohorte rétrospective',
   'Randomisation mendélienne',
@@ -688,12 +690,17 @@ Résumé : ${resumeOriginal}
 1. Identifie le type d'étude, en choisissant EXACTEMENT un libellé de cette liste :
 ${DESIGNS_AUTORISES.map((d) => `- ${d}`).join('\n')}
 Pour une méta-analyse mêlant essais et études observationnelles, choisis selon le type d'études majoritaire ; si les essais randomisés sont analysés séparément, choisis la version « essais randomisés ».
+Attention aux revues, souvent surclassées :
+- Une revue n'est « systématique » que si le résumé décrit une recherche dans des bases de données avec des critères d'inclusion.
+- Une revue de portée (« scoping review »), qui cartographie la littérature sans regrouper les résultats ni évaluer la qualité des études, prend le libellé « Revue de portée ».
+- Une revue de la littérature sans méthode systématique décrite, une mise à jour d'experts ou une revue de type « données actuelles et perspectives » prend le libellé « Revue narrative » (ou « Revue mécanistique »).
+- Une revue systématique dont les études incluses ne sont pas majoritairement des essais randomisés (études observationnelles, études de pharmacocinétique, petites études non contrôlées, designs mélangés) prend la version « études observationnelles ».
 
 2. Donne le niveau de BASE correspondant au type d'étude :
-- Niveau 1 : revue systématique, méta-analyse ou revue parapluie d'ESSAIS RANDOMISÉS.
+- Niveau 1 : revue systématique, méta-analyse ou revue parapluie d'ESSAIS RANDOMISÉS, uniquement si le résumé indique que les études incluses sont majoritairement des essais randomisés.
 - Niveau 2 : essai randomisé contrôlé (y compris croisé).
 - Niveau 3 : essai non randomisé contrôlé, étude de cohorte, randomisation mendélienne, revue systématique / méta-analyse / revue parapluie d'études observationnelles, ou étude de modélisation (fardeau de maladie, évaluation des risques, microsimulation) fondée sur de telles données.
-- Niveau 4 : étude cas-témoins, étude transversale, étude pilote sans groupe témoin, série de cas, cas clinique.
+- Niveau 4 : étude cas-témoins, étude transversale, étude pilote sans groupe témoin, série de cas, cas clinique, revue de portée.
 - Niveau 5 : revue narrative (synthèse non systématique, centrée sur des résultats obtenus chez l'humain), revue mécanistique (centrée sur des mécanismes biologiques étudiés surtout sur des cellules ou chez l'animal) étude mécanistique (mécanismes biologiques mesurés en laboratoire, même à partir d'échantillons humains) ou raisonnement mécanistique. Choisis « Revue mécanistique » plutôt que « Revue narrative » quand l'essentiel de la revue porte sur ces mécanismes. N'utilise « Autre » que si aucun libellé de la liste ne convient.
 
 3. Donne l'effectif TOTAL de personnes incluses dans l'étude (nombre entier), tel qu'indiqué dans le résumé.
@@ -704,6 +711,7 @@ Pour une méta-analyse mêlant essais et études observationnelles, choisis selo
 4. Signale un éventuel défaut majeur, visible dans le résumé, parmi :
 - "sans_temoin" : un ESSAI qui n'a ni groupe témoin ni placebo alors qu'il en faudrait un ;
 - "imprecision" : résultats explicitement très imprécis ou incohérents (par exemple une forte hétérogénéité non expliquée dans une méta-analyse) ;
+- "pilote" : un ESSAI présenté comme pilote ou de faisabilité ;
 - "aucun" : dans tous les autres cas, et en cas de doute.
 Ne signale PAS la taille de l'effectif ici (elle est traitée à part), ni le fait que le produit soit un extrait, un complément ou un mélange, ni un résultat négatif ou non significatif : l'absence d'effet est un résultat valable, pas un défaut.
 
@@ -716,6 +724,8 @@ ou, en cas de défaut :
 // Renvoie { niveau (1-5), design, ajustement, participants } ou lève une erreur.
 function interpreterClassement(texte) {
   const ESSAIS = ['Essai randomisé contrôlé', 'Essai croisé randomisé', 'Essai non randomisé'];
+  // 21 déc. 2026 : les très petites cohortes et les essais pilotes sont aussi abaissés d'un niveau.
+  const COHORTES = ['Étude de cohorte prospective', 'Étude de cohorte rétrospective'];
   const { objet } = extraireJSON(texte);
   const base = parseInt(objet.niveau_base, 10);
   if (!(base >= 1 && base <= 5)) throw new Error('Niveau de base invalide');
@@ -730,6 +740,12 @@ function interpreterClassement(texte) {
   if (ESSAIS.includes(design) && participants !== null && participants < 30) {
     sens = 1;
     motif = `essai de ${participants} participants`;
+  } else if (COHORTES.includes(design) && participants !== null && participants < 30) {
+    sens = 1;
+    motif = `cohorte de ${participants} participants`;
+  } else if (objet.defaut === 'pilote' && ESSAIS.includes(design)) {
+    sens = 1;
+    motif = motifModele || 'essai pilote';
   } else if (objet.defaut === 'sans_temoin' && ESSAIS.includes(design)) {
     sens = 1;
     motif = motifModele || 'sans groupe témoin ni placebo';
