@@ -67,7 +67,7 @@ export default function NiveauxDePreuve() {
         ]}
       />
 
-      <Link href="/veille-scientifique" style={{ color: '#555' }}>← Retour à la recherche</Link>
+      <Link href="/veille-scientifique" prefetch={false} style={{ color: '#555' }}>← Retour à la recherche</Link>
 
       <h1 style={{ marginTop: '16px' }}>Comprendre les niveaux de preuve</h1>
 
@@ -269,14 +269,33 @@ export default function NiveauxDePreuve() {
           au moins 60 % des études dans le même sens : <strong>plutôt favorable</strong>,{' '}
           <strong>pas d'effet démontré</strong> ou <strong>plutôt défavorable</strong> ;
         </li>
+        {/* 22 déc. 2026 : verdicts intermédiaires « tendance ». */}
+        <li>
+          au moins 5 études, dont au moins la moitié dans un sens, au plus 10 % dans le sens contraire, et
+          au moins deux fois plus d'études dans ce sens que d'études sans effet :{' '}
+          <strong>tendance favorable</strong> ou <strong>tendance défavorable</strong> ;
+        </li>
         <li>sinon : <strong>résultats partagés</strong>.</li>
       </ul>
       <p>
         Le détail du décompte s'affiche en cliquant sur le verdict. C'est un simple décompte, pas une
-        méta-analyse : il ne tient compte ni de la taille des études ni de l'importance des effets, et le
-        seuil de 60 % est une convention du site, pas une règle scientifique reconnue. Les études qui
+        méta-analyse : il ne tient compte ni de la taille des études ni de l'importance des effets, et ces
+        seuils sont des conventions du site, pas des règles scientifiques reconnues. Les études qui
         trouvent un effet étant plus souvent publiées que les autres, un verdict favorable reste à
         confirmer.
+      </p>
+      {/* 22 déc. 2026 : rattachement au décompte par sens de l'effet du manuel Cochrane, et ses limites. */}
+      <p>
+        Cette approche s'inspire du <strong>décompte par sens de l'effet</strong> décrit par le{' '}
+        <a href="https://www.cochrane.org/authors/handbooks-and-manuals/handbook/current/chapter-12" target="_blank" rel="noopener noreferrer">
+          manuel Cochrane (chapitre 12)
+        </a>
+        , une méthode admise lorsque les résultats ne peuvent pas être combinés dans une méta-analyse. Ce
+        même manuel en souligne les limites : avec peu d'études, une tendance apparente peut être due au
+        hasard, d'où notre minimum de 5 études pour parler de tendance. Il juge surtout peu fiable un
+        décompte fondé sur la significativité statistique. Or notre étiquette « nul » en dépend en
+        partie : une étude trop petite pour conclure peut y être rangée même si son résultat va dans un
+        sens. Nos verdicts sont donc un repère pour s'orienter, pas une conclusion scientifique.
       </p>
 
       <h2>Comment le classement est établi</h2>
@@ -294,7 +313,7 @@ export default function NiveauxDePreuve() {
 
       <h2>Et dans l'étude de la semaine et les articles ?</h2>
       <p>
-        <Link href="/etude-de-la-semaine">L'étude de la semaine</Link> présente chaque semaine une étude récente
+        <Link href="/etude-de-la-semaine" prefetch={false}>L'étude de la semaine</Link> présente chaque semaine une étude récente
         et solide en détail, relue à la main.
       </p>
       <p>
