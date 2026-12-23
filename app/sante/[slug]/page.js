@@ -2,7 +2,7 @@
 // Sous-onglets par domaine (Nutrition, puis Sport et Sommeil quand ces veilles existeront) :
 // seuls les domaines actifs sont affichés. Dans l'onglet Nutrition : les sujets les plus étudiés
 // pour ce problème, puis toutes les études (pagination côté serveur, comme les fiches).
-// 23 déc. 2026 : la note sous les verdicts précise qu'ils résument ce que concluent les études, selon ce qu'elles ont testé.
+// 23 déc. 2026 : phrase ajoutée à côté des verdicts : ils résument les études et ne sont pas un conseil de consommation.
 import Link from 'next/link';
 // 15 déc. 2026 : liens sans préchargement (prefetch={false}) : un onglet resté ouvert préchargeait
 // les pages liées en boucle (des centaines de requêtes par quart d'heure, facturées en CPU Vercel).
@@ -178,7 +178,10 @@ export default async function PageProbleme({ params, searchParams }) {
           <p style={{ color: '#6B6E63', fontSize: '14px', marginTop: '-6px' }}>
             Aliments, régimes et compléments qui comptent le plus d'études sur ce problème de santé. La barre
             montre la part de chaque niveau de preuve, du plus solide (vert foncé) au plus faible (gris).
-            L'étiquette donne le verdict des méta-analyses et des essais (niveaux 1 et 2).
+            L'étiquette donne le verdict des méta-analyses et des essais (niveaux 1 et 2).{' '}
+            <strong style={{ color: '#333' }}>
+              C'est un résumé des études, pas un conseil : « favorable » ne veut pas dire « à consommer davantage ».
+            </strong>
           </p>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
             {sujets.map((s) => {
@@ -222,9 +225,8 @@ export default async function PageProbleme({ params, searchParams }) {
             })}
           </ul>
           <p style={{ fontSize: '12px', color: '#8A8D85', margin: '8px 0 0' }}>
-            {/* 23 déc. 2026 : précision sur ce que résume un verdict */}
-            Verdicts établis automatiquement à partir des résumés. Ils résument ce que concluent les études, selon ce qu'elles ont testé (apport, réduction, comparaison de régimes…) : consultez-les pour le savoir. Les études qui
-            trouvent un effet sont plus souvent publiées que les autres : un verdict favorable reste à confirmer.
+            Verdicts établis automatiquement à partir des résumés. Les études qui trouvent un effet sont plus
+            souvent publiées que les autres : un verdict favorable reste à confirmer.
           </p>
         </section>
       )}
