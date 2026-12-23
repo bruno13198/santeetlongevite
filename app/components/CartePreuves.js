@@ -8,6 +8,7 @@
 // 13 nov. 2026 : sous chaque problème, le verdict des méta-analyses et des essais (niveaux 1 et 2),
 //    calculé à partir du sens de l'effet de chaque étude (fonction SQL verdicts_sujet). Étiquette sans
 //    fond coloré, pour ne pas se confondre avec les couleurs des niveaux de preuve.
+// 23 déc. 2026 : la note sous les verdicts précise qu'ils résument ce que concluent les études, selon ce qu'elles ont testé.
 import Link from 'next/link';
 // 21 déc. 2026 : liens sans préchargement (prefetch={false}). Le tableau contient jusqu'à 85 liens vers des
 // versions filtrées de la fiche, calculées en direct : préchargés, ils déclenchaient autant de calculs
@@ -267,8 +268,8 @@ export default async function CartePreuves({ type, sujetId, chemin, comptes }) {
           </div>
           {/* 13 nov. 2026 : avertissement sur les verdicts */}
           <p style={{ fontSize: '12px', color: '#8A8D85', margin: '8px 0 0' }}>
-            Verdicts établis automatiquement à partir des résumés. Les études qui trouvent un effet sont plus
-            souvent publiées que les autres : un verdict favorable reste à confirmer.
+            Verdicts établis automatiquement à partir des résumés. Ils résument ce que concluent les études, selon ce qu'elles ont testé (apport, réduction, comparaison de régimes…) : consultez-les pour le savoir. Les études qui trouvent un effet
+            sont plus souvent publiées que les autres : un verdict favorable reste à confirmer.
           </p>
         </>
       )}
