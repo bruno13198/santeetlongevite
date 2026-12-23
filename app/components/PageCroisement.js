@@ -5,6 +5,7 @@
 // qui reste hors de Google. Contenu propre à chaque page : le bloc « État des preuves » (répartition par
 // niveau de preuve et verdict des méta-analyses et essais pour ce croisement précis).
 // Utilisée par app/aliments/[slug]/[probleme], app/habitudes/[slug]/[probleme] et app/nutriments/[slug]/[probleme].
+// 23 déc. 2026 : la note sous le verdict précise qu'il résume ce que concluent les études, selon ce qu'elles ont testé.
 import Link from 'next/link';
 // 15 déc. 2026 : liens sans préchargement (prefetch={false}) : un onglet resté ouvert préchargeait
 // les pages liées en boucle (des centaines de requêtes par quart d'heure, facturées en CPU Vercel).
@@ -180,8 +181,8 @@ async function EtatDesPreuves({ type, fiche, probleme }) {
         </p>
       )}
       <p style={{ fontSize: '12px', color: '#8A8D85', margin: '10px 0 0' }}>
-        Verdict et sens de l'effet établis automatiquement à partir des résumés. Les études qui trouvent un effet sont plus souvent publiées que
-        les autres : un verdict favorable reste à confirmer.{' '}
+        Verdict et sens de l'effet établis automatiquement à partir des résumés. Ils résument ce que concluent les études, selon ce qu'elles ont testé (apport, réduction, comparaison de régimes…) : consultez-les pour le savoir. Les études qui trouvent un
+        effet sont plus souvent publiées que les autres : un verdict favorable reste à confirmer.{' '}
         <a href="/niveaux-de-preuve" style={{ color: '#6B6E63' }}>Comprendre les niveaux</a>
       </p>
     </section>
