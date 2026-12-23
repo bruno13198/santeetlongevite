@@ -7,6 +7,9 @@
 // lorsqu'au moins un sujet est coché.
 // L'inscription passe par la route existante /api/abonnements (inchangée), avec la même
 // protection anti-robots que FormulaireAlertes.js : Cloudflare Turnstile + champ piège.
+// 23 déc. 2026 : pendant une recherche, les onglets laissent place à une seule liste de résultats, toutes
+// catégories confondues, les plus pertinents d'abord. Avant, la recherche filtrait l'onglet affiché :
+// « proteines » montrait « Barres protéinées » et laissait « Protéines alimentaires » cachée dans un autre onglet.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -75,6 +78,36 @@ function correspond(nom, motsRecherche) {
   });
 }
 
+// 23 déc. 2026 : pertinence d'un nom déjà retenu par correspond() (le plus petit score passe en premier).
+// 0 : nom identique à la recherche. 1 à 3 : nom qui commence par un des mots tapés. 4 à 6 : mot plus loin
+// dans le nom. À l'intérieur de chaque série : mot identique, puis début de mot, puis milieu de mot.
+function scorePertinence(nom, motsRecherche) {
+  const decouper = (texte) => normaliser(texte).split(/[^a-z0-9]+/).filter((m) => m !== '').map(singulariser);
+  const cherches = motsRecherche.map(singulariser);
+  if (decouper(nom.split(', ')[0]).join(' ') === cherches.join(' ')) return 0;
+  const motsDuNom = decouper(nom);
+  const qualite = (mot, cherche) => (mot === cherche ? 0 : mot.startsWith(cherche) ? 1 : 2);
+  const commenceParUnMot = cherches.some((c) => qualite(motsDuNom[0] || '', c) < 2);
+  const pireQualite = Math.max(...cherches.map((c) => Math.min(...motsDuNom.map((mot) => qualite(mot, c)))));
+  return (commenceParUnMot ? 1 : 4) + pireQualite;
+}
+
+// Catégorie affichée à côté de chaque résultat de recherche.
+const ETIQUETTES_CATEGORIES = {
+  nutriment: 'Nutriment',
+  complement: 'Complément',
+  plante: 'Plante',
+  'Additifs alimentaires': 'Additif',
+  'Contaminants alimentaires': 'Contaminant',
+};
+function etiquetteDe(cleOnglet, sujet) {
+  if (cleOnglet === 'aliments') return 'Aliment';
+  if (cleOnglet === 'habitudes') return 'Régime ou habitude';
+  return ETIQUETTES_CATEGORIES[sujet.categorie] || (cleOnglet === 'nutriments' ? 'Nutriment' : 'Additif');
+}
+
+const RESULTATS_VISIBLES = 40; // au-delà, un bouton affiche la suite
+
 function lettreDe(nom) {
   const premiere = normaliser(nom).charAt(0).toUpperCase();
   return /[A-Z]/.test(premiere) ? premiere : '#';
@@ -106,6 +139,7 @@ const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 export default function VeilleNavigateur({ aliments, habitudes, nutriments = [], problemes = [] }) {
   const [onglet, setOnglet] = useState('aliments');
   const [recherche, setRecherche] = useState('');
+  const [toutAfficher, setToutAfficher] = useState(false);
 
   const [choixAliments, setChoixAliments] = useState(() => new Set());
   const [choixHabitudes, setChoixHabitudes] = useState(() => new Set());
@@ -173,6 +207,15 @@ export default function VeilleNavigateur({ aliments, habitudes, nutriments = [],
       additifs: filtrer(additifs),
     };
   }, [alimentsSeuls, habitudes, nutriments, additifs, motsRecherche]);
+
+  // 23 déc. 2026 : résultats de toutes les catégories réunis et classés par pertinence, puis par ordre alphabétique.
+  const rechercheEnCours = motsRecherche.length > 0;
+  const resultats = useMemo(() => {
+    if (motsRecherche.length === 0) return [];
+    return ONGLETS.flatMap((o) =>
+      filtres[o.cle].map((sujet) => ({ onglet: o, sujet, score: scorePertinence(sujet.nom, motsRecherche) }))
+    ).sort((a, b) => a.score - b.score || a.sujet.nom.localeCompare(b.sujet.nom, 'fr', { sensitivity: 'base' }));
+  }, [filtres, motsRecherche]);
 
   // Aliments : groupés par lettre. Habitudes : une seule liste, répartie à parts égales
   // entre les colonnes (pas de lettres, trop peu d'entrées par lettre).
@@ -328,9 +371,6 @@ export default function VeilleNavigateur({ aliments, habitudes, nutriments = [],
     }
   }
 
-  const ongletActif = ONGLETS.find((o) => o.cle === onglet);
-  // Premier autre onglet qui a des résultats pour la recherche en cours.
-  const autreOnglet = ONGLETS.find((o) => o.cle !== onglet && filtres[o.cle].length > 0) || ONGLETS.find((o) => o.cle !== onglet);
   const lettresPresentes = new Set(groupes[onglet].map((g) => g.lettre));
 
   return (
@@ -343,7 +383,10 @@ export default function VeilleNavigateur({ aliments, habitudes, nutriments = [],
         type="search"
         placeholder="ex : curcuma, jeûne, magnésium, hypertension"
         value={recherche}
-        onChange={(e) => setRecherche(e.target.value)}
+        onChange={(e) => {
+          setRecherche(e.target.value);
+          setToutAfficher(false);
+        }}
         className={styles.recherche}
         autoComplete="off"
       />
@@ -390,6 +433,54 @@ export default function VeilleNavigateur({ aliments, habitudes, nutriments = [],
         </div>
       )}
 
+      {/* 23 déc. 2026 : liste unique des résultats, à la place des onglets */}
+      {rechercheEnCours && (
+        <section aria-label="Résultats de la recherche" style={{ margin: '20px 0 8px' }}>
+          {(resultats.length > 0 || problemesTrouves.length === 0) && (
+            <p role="status" style={{ margin: '0 0 8px', fontSize: '14px', color: '#6B6E63' }}>
+              {resultats.length > 0
+                ? `${resultats.length} fiche${resultats.length > 1 ? 's' : ''} pour « ${recherche.trim()} »`
+                : `Aucun résultat pour « ${recherche.trim()} ». Essayez un mot plus court ou un autre nom.`}
+            </p>
+          )}
+          {resultats.length > 0 && (
+            <ul className={styles.liste}>
+              {(toutAfficher ? resultats : resultats.slice(0, RESULTATS_VISIBLES)).map(({ onglet: o, sujet }) => {
+                const [principal, ...detail] = sujet.nom.split(', ');
+                return (
+                  <li key={`${o.cle}-${sujet.id}`} className={styles.item}>
+                    <input
+                      type="checkbox"
+                      className={styles.case}
+                      checked={tous[o.cle] || choix[o.cle].has(sujet.id)}
+                      disabled={tous[o.cle]}
+                      onChange={() => basculer(o.cle, sujet.id)}
+                      aria-label={`Recevoir les alertes pour ${sujet.nom}`}
+                    />
+                    <span>
+                      <Link href={`${o.prefixe}/${sujet.slug}`} prefetch={false} className={styles.lien}>
+                        {principal}
+                        {detail.length > 0 && <span className={styles.detail}>, {detail.join(', ')}</span>}
+                      </Link>
+                      <span style={{ marginLeft: '8px', fontSize: '13px', color: '#6B6E63' }}>
+                        · {etiquetteDe(o.cle, sujet)}
+                      </span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {!toutAfficher && resultats.length > RESULTATS_VISIBLES && (
+            <button type="button" className={styles.lienBouton} onClick={() => setToutAfficher(true)}>
+              Afficher les {resultats.length - RESULTATS_VISIBLES} autres résultats
+            </button>
+          )}
+        </section>
+      )}
+
+      {/* Onglets et listes complètes : seulement quand le champ de recherche est vide */}
+      {!rechercheEnCours && (
       <div className={styles.onglets} role="tablist" aria-label="Type de sujet">
         {ONGLETS.map((o) => (
           <button
@@ -407,23 +498,9 @@ export default function VeilleNavigateur({ aliments, habitudes, nutriments = [],
           </button>
         ))}
       </div>
-
-            {motsRecherche.length > 0 && filtres[onglet].length === 0 &&
-        !(problemesTrouves.length > 0 && ONGLETS.every((o) => filtres[o.cle].length === 0)) && (
-        <p className={styles.vide}>
-          Aucun résultat pour « {recherche} » dans cet onglet.
-          {filtres[autreOnglet.cle].length > 0 && (
-            <>
-              {' '}
-              <button type="button" className={styles.lienBouton} onClick={() => changerOnglet(autreOnglet.cle)}>
-                Voir les {filtres[autreOnglet.cle].length} résultat(s) dans « {autreOnglet.libelle} »
-              </button>
-            </>
-          )}
-        </p>
       )}
 
-      {ONGLETS.map((o) => (
+      {!rechercheEnCours && ONGLETS.map((o) => (
         <section
           key={o.cle}
           id={`panneau-${o.cle}`}
@@ -432,7 +509,7 @@ export default function VeilleNavigateur({ aliments, habitudes, nutriments = [],
           hidden={onglet !== o.cle}
           className={styles.panneau}
         >
-          {motsRecherche.length === 0 && o.tous && (
+          {o.tous && (
             <label className={styles.tous}>
               <input
                 type="checkbox"
@@ -446,7 +523,7 @@ export default function VeilleNavigateur({ aliments, habitudes, nutriments = [],
             </label>
           )}
 
-          {o.cle === 'aliments' && motsRecherche.length === 0 && (
+          {o.cle === 'aliments' && (
             <nav className={styles.sommaire} aria-label="Accès par lettre">
               {ALPHABET.map((lettre) =>
                 lettresPresentes.has(lettre) ? (
