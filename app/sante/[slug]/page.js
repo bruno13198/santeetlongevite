@@ -2,6 +2,7 @@
 // Sous-onglets par domaine (Nutrition, puis Sport et Sommeil quand ces veilles existeront) :
 // seuls les domaines actifs sont affichés. Dans l'onglet Nutrition : les sujets les plus étudiés
 // pour ce problème, puis toutes les études (pagination côté serveur, comme les fiches).
+// 23 déc. 2026 : la note sous les verdicts précise qu'ils résument ce que concluent les études, selon ce qu'elles ont testé.
 import Link from 'next/link';
 // 15 déc. 2026 : liens sans préchargement (prefetch={false}) : un onglet resté ouvert préchargeait
 // les pages liées en boucle (des centaines de requêtes par quart d'heure, facturées en CPU Vercel).
@@ -221,8 +222,9 @@ export default async function PageProbleme({ params, searchParams }) {
             })}
           </ul>
           <p style={{ fontSize: '12px', color: '#8A8D85', margin: '8px 0 0' }}>
-            Verdicts établis automatiquement à partir des résumés. Les études qui trouvent un effet sont plus
-            souvent publiées que les autres : un verdict favorable reste à confirmer.
+            {/* 23 déc. 2026 : précision sur ce que résume un verdict */}
+            Verdicts établis automatiquement à partir des résumés. Ils résument ce que concluent les études, selon ce qu'elles ont testé (apport, réduction, comparaison de régimes…) : consultez-les pour le savoir. Les études qui
+            trouvent un effet sont plus souvent publiées que les autres : un verdict favorable reste à confirmer.
           </p>
         </section>
       )}
