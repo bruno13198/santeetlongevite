@@ -1,7 +1,7 @@
 // Page « Problèmes de santé » (21 oct. 2026) : les problèmes de santé de la table problemes_sante,
 // rangés par famille, avec le nombre d'études de chacun. Chaque nom mène à sa page /sante/[slug].
 // 22 oct. 2026 : cases à cocher pour s'abonner aux alertes (composant ListeProblemes).
-import Link from 'next/link';
+// 23 déc. 2026 : mots-clés chargés pour le champ de recherche (« tension » trouve l'hypertension).
 import { createClient } from '@supabase/supabase-js';
 import Breadcrumbs from '../components/Breadcrumbs';
 import Disclaimer from '../components/Disclaimer';
@@ -23,7 +23,7 @@ const supabase = createClient(
 
 export default async function PageSante() {
   const [{ data: problemes }, { data: comptes }] = await Promise.all([
-    supabase.from('problemes_sante').select('id, slug, nom, famille, ordre').eq('actif', true).order('ordre'),
+    supabase.from('problemes_sante').select('id, slug, nom, famille, ordre, mots_cles').eq('actif', true).order('ordre'),
     supabase.from('nb_etudes_par_probleme').select('probleme_id, nb'),
   ]);
 
@@ -56,7 +56,7 @@ export default async function PageSante() {
         niveau de preuve. Les nouvelles études sont ajoutées chaque lundi.
       </p>
 
-      {/* 22 oct. 2026 : cases à cocher pour s'abonner aux alertes */}
+      {/* 22 oct. 2026 : cases à cocher pour s'abonner aux alertes ; 23 déc. 2026 : recherche */}
       <ListeProblemes familles={familles} />
 
       <Disclaimer />
