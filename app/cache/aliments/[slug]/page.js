@@ -7,7 +7,7 @@
 // (appelé chaque lundi par la veille, juste avant l'envoi des alertes).
 import FicheAliment, { generateMetadata as metadonneesFiche } from '../../../aliments/[slug]/page';
 
-export const revalidate = 86400; // 24 heures
+export const revalidate = 604800; // 7 jours (27 déc. 2026)
 export const dynamic = 'force-static';
 
 // Aucune fiche préparée à l'avance : chacune est calculée à sa première visite, puis gardée.
