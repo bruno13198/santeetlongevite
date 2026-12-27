@@ -7,7 +7,7 @@
 // (appelé chaque lundi par la veille, ou à la main après une correction).
 import PageCroisement, { metadonneesCroisement } from '../../../../components/PageCroisement';
 
-export const revalidate = 86400; // 24 heures
+export const revalidate = 604800; // 7 jours (27 déc. 2026)
 export const dynamic = 'force-static';
 
 // Aucune page préparée à l'avance : chacune est calculée à sa première visite, puis gardée.
